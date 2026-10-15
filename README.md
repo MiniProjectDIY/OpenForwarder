@@ -1,7 +1,7 @@
 # OpenForwarder
 
-[![Tests](https://github.com/leavic/OpenForwarder/actions/workflows/test.yml/badge.svg)](https://github.com/leavic/OpenForwarder/actions/workflows/test.yml)
-[![Build](https://github.com/leavic/OpenForwarder/actions/workflows/build.yml/badge.svg)](https://github.com/leavic/OpenForwarder/actions/workflows/build.yml)
+[![Tests](https://github.com/MiniProjectDIY/OpenForwarder/actions/workflows/test.yml/badge.svg)](https://github.com/MiniProjectDIY/OpenForwarder/actions/workflows/test.yml)
+[![Build](https://github.com/MiniProjectDIY/OpenForwarder/actions/workflows/build.yml/badge.svg)](https://github.com/MiniProjectDIY/OpenForwarder/actions/workflows/build.yml)
 
 在 OpenWrt 上通过 AT 指令口读取 USB 4G/5G 模块（如移远 RM520N）的短信，在 LuCI 中查看、删除、清空，并推送到 Pushover。
 
@@ -38,7 +38,7 @@
 
 ```sh
 cp feeds.conf.default feeds.conf      # 已有 feeds.conf 则跳过
-echo "src-git openforwarder https://github.com/leavic/OpenForwarder.git" >> feeds.conf
+echo "src-git openforwarder https://github.com/MiniProjectDIY/OpenForwarder.git" >> feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a -p openforwarder
 make menuconfig     # LuCI -> Applications -> luci-app-smsforward
@@ -51,11 +51,11 @@ make package/luci-app-smsforward/compile V=s
 apk add --allow-untrusted smsforward-*.apk luci-app-smsforward-*.apk luci-i18n-smsforward-zh-cn-*.apk
 ```
 
-固定某个版本：`src-git openforwarder https://github.com/leavic/OpenForwarder.git;v1.1.0`。
+固定某个版本：`src-git openforwarder https://github.com/MiniProjectDIY/OpenForwarder.git;v1.1.0`。
 
 ### 用 Release 里的包
 
-[Releases](https://github.com/leavic/OpenForwarder/releases) 里有 CI 用官方 SDK 编译好的 `.apk`（按 `master` / `openwrt-25.12` 区分），以及不需要编译的离线安装包：
+[Releases](https://github.com/MiniProjectDIY/OpenForwarder/releases) 里有 CI 用官方 SDK 编译好的 `.apk`（按 `master` / `openwrt-25.12` 区分），以及不需要编译的离线安装包：
 
 ```sh
 tar xzf smsforward-*.tar.gz
@@ -98,8 +98,12 @@ logread -e smsforwardd
 ## 开发
 
 ```sh
+git clone https://github.com/MiniProjectDIY/OpenForwarder.git
+cd OpenForwarder
 sh tests/run.sh all       # 单元测试 + 端到端测试（模拟 modem，无需路由器和 root）
 ```
+
+需要 Linux 环境（Windows 上用 WSL2，并把仓库放在 WSL 的文件系统里，不要放在 `/mnt/c`）。
 
 - [AGENTS.md](AGENTS.md)：给 AI 编程助手（Claude Code 等）的约定和易错点
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：设计、数据格式、ubus 接口、配置项
