@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+# SMS reader / Pushover forwarder for serial modems
+
+START=95
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/sbin/smsforwardd
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /usr/bin/ucode -S "$PROG"
+	procd_set_param respawn
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_set_param reload_signal HUP
+	procd_close_instance
+}
+
+# configuration changes are picked up without restarting (and without
+# losing state); procd would otherwise ignore a reload whose command line
+# did not change
+reload_service() {
+	procd_send_signal smsforward '*' HUP
+}
+
+service_triggers() {
+	procd_add_reload_trigger "smsforward"
+}

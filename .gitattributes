@@ -1,0 +1,8 @@
+# Everything that ends up on the router must have LF line endings.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.lmo binary
+*.apk binary
+*.ipk binary

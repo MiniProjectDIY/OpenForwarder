@@ -1,0 +1,96 @@
+name: Build packages
+
+# Builds smsforward and luci-app-smsforward with the official OpenWrt SDK
+# containers, exactly like a feed build. Both packages are architecture
+# independent (PKGARCH:=all), so the x86_64 build installs on every target.
+# Pushing a tag vX.Y.Z publishes a GitHub release with the packages and the
+# offline install bundle.
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: SDK ${{ matrix.release }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [ master, openwrt-25.12 ]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build with the OpenWrt SDK
+        uses: openwrt/gh-action-sdk@v11
+        env:
+          ARCH: x86_64-${{ matrix.release }}
+          FEEDNAME: openforwarder
+          PACKAGES: smsforward luci-app-smsforward
+          V: s
+
+      - name: Collect packages
+        run: |
+          mkdir -p out
+          find bin/packages -path '*/openforwarder/*' \( -name '*.apk' -o -name '*.ipk' \) -exec cp -v {} out/ \;
+          ls -l out
+          test -n "$(ls out)"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.release }}
+          path: out/
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ matrix.release }}
+          path: logs/
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check tag matches package version
+        run: |
+          v=$(sh scripts/check-version.sh | sed 's/^version //')
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != version $v"; exit 1; }
+
+      - name: Offline install bundle
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libjson-c-dev
+          sh scripts/make-bundle.sh
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Arrange release files
+        run: |
+          mkdir -p release
+          for d in artifacts/packages-*; do
+            rel=${d#artifacts/packages-}
+            for f in "$d"/*; do cp -v "$f" "release/${rel}_$(basename "$f")"; done
+          done
+          cp -v dist/*.tar.gz release/
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release/*
+          generate_release_notes: true

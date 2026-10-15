@@ -1,0 +1,30 @@
+{
+	"admin/services/smsforward": {
+		"title": "SMS Forwarding",
+		"order": 60,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-smsforward" ]
+		}
+	},
+
+	"admin/services/smsforward/inbox": {
+		"title": "Inbox",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "smsforward/inbox"
+		}
+	},
+
+	"admin/services/smsforward/settings": {
+		"title": "Settings",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "smsforward/settings"
+		}
+	}
+}

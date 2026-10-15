@@ -1,0 +1,1331 @@
+#!/usr/bin/ucode -S
+// SPDX-License-Identifier: Apache-2.0
+//
+// smsforwardd - read SMS from a serial modem port, keep them in a local
+// store, forward them to Pushover and expose everything on ubus for LuCI.
+//
+// All modem access happens in this single process, so polling and the
+// delete/clear actions triggered from LuCI never race each other.
+
+'use strict';
+
+import * as uci from 'uci';
+import * as ubus from 'ubus';
+import * as uloop from 'uloop';
+import { readfile, writefile, rename, mkdir, access, readlink, unlink, stat } from 'fs';
+import * as pdu from 'smsforward.pdu';
+import * as at from 'smsforward.at';
+import * as pushover from 'smsforward.pushover';
+
+const VERSION = '1.1.0';
+const STORE_VERSION = 1;
+const SELF_PID = +(readlink('/proc/self') ?? 0);
+const DELETE_BATCH = 8;
+const PUSH_BUDGET = 10;
+const MISSING_MARKER = '[…]';
+
+/* overridable for the host test suite only (see tests/README.md) */
+const UCI_CONFDIR = getenv('SMSFORWARD_UCI_CONFDIR') || null;
+const UBUS_SOCKET = getenv('SMSFORWARD_UBUS_SOCKET') || null;
+
+let cfg = null;
+let store = null;
+let store_dirty = false;
+let store_rev = 1;		/* bumped on every change, lets LuCI skip reloads */
+let first_sync = false;
+let chain_retry_at = 0;	/* separate AT commands until then */
+let unsupported = {};		/* storage -> retry-after timestamp */
+let full_info = {};		/* storage -> { at, foreign } of the last full listing */
+let poll_timer = null;
+let holders_cache = { at: 0, list: [] };
+let timer_cb, maybe_reload;	/* assigned further down */
+
+let status = {
+	version: VERSION,
+	pid: SELF_PID,
+	started: time(),
+	last_poll: 0,
+	last_success: 0,
+	last_error: null,
+	next_poll: 0,
+	storage: {},
+	undecodable: 0,
+	cnmi: null,
+	push_last_ok: 0,
+	push_last_error: null
+};
+
+function log(msg) {
+	warn(`smsforwardd: ${msg}\n`);
+}
+
+function debug(msg) {
+	if (cfg?.debug)
+		log(msg);
+}
+
+function abs(v) {
+	return v < 0 ? -v : v;
+}
+
+function clamp(v, lo, hi, def) {
+	v = int(v);
+
+	if (v != v)	/* NaN */
+		return def;
+
+	return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function load_config() {
+	let c = UCI_CONFDIR ? uci.cursor(UCI_CONFDIR) : uci.cursor();
+	let m = c.get_all('smsforward', 'main') ?? {};
+	let p = c.get_all('smsforward', 'pushover') ?? {};
+	let storages = m.storage;
+
+	if (type(storages) == 'string')
+		storages = split(storages, /[\s,]+/);
+
+	storages = filter(map(storages ?? [ 'SM', 'ME' ], s => uc(trim(s))),
+		s => match(s, /^[A-Z]{2}$/));
+
+	if (!length(storages))
+		storages = [ 'SM', 'ME' ];
+
+	return {
+		enabled: m.enabled == '1',
+		device: m.device ?? '',
+		interval: clamp(m.interval ?? 30, 5, 86400, 30),
+		mode: (m.mode == 'keep') ? 'keep' : 'archive',
+		storages: uniq(storages),
+		max_messages: clamp(m.max_messages ?? 500, 10, 100000, 500),
+		concat_timeout: clamp(m.concat_timeout ?? 600, 30, 86400, 600),
+		at_timeout: clamp(m.at_timeout ?? 8, 2, 60, 8) * 1000,
+		ensure_cnmi: m.ensure_cnmi != '0',
+		push_existing: m.push_existing == '1',
+		store_dir: m.store_dir || '/etc/smsforward',
+		debug: m.debug == '1',
+		pushover: {
+			enabled: p.enabled == '1',
+			token: trim(p.token ?? ''),
+			user: trim(p.user ?? ''),
+			device: trim(p.device ?? ''),
+			sound: trim(p.sound ?? ''),
+			priority: clamp(p.priority ?? 0, -2, 2, 0),
+			title: p.title ?? '{sender}',
+			proxy: trim(p.proxy ?? ''),
+			max_retries: clamp(p.max_retries ?? 10, 1, 1000, 10)
+		}
+	};
+}
+
+// --- store ------------------------------------------------------------------
+
+function store_path() {
+	return cfg.store_dir + '/messages.json';
+}
+
+function store_load() {
+	let path = store_path();
+	let raw = readfile(path);
+
+	store = { version: STORE_VERSION, next_id: 1, messages: [] };
+	first_sync = (raw == null);
+
+	if (raw == null)
+		return;
+
+	try {
+		let j = json(raw);
+
+		if (type(j) == 'object' && type(j.messages) == 'array') {
+			store = j;
+			store.next_id ??= 1;
+		}
+		else {
+			die('unexpected structure');
+		}
+	}
+	catch (e) {
+		log(`store ${path} is corrupt (${e}), moving it aside`);
+		rename(path, path + '.bad');
+	}
+}
+
+function store_save() {
+	if (!store_dirty)
+		return true;
+
+	mkdir(cfg.store_dir, 0o700);
+
+	let path = store_path();
+	let tmp = path + '.tmp';
+
+	if (!writefile(tmp, sprintf('%J', store)) || !rename(tmp, path)) {
+		log(`cannot write ${path}`);
+		unlink(tmp);
+		return false;
+	}
+
+	store_dirty = false;
+	store_rev++;
+	return true;
+}
+
+function part_index() {
+	let idx = {};
+
+	for (let msg in store.messages)
+		for (let part in msg.parts)
+			idx[part.key] = { msg, part };
+
+	return idx;
+}
+
+function on_modem(msg) {
+	for (let part in msg.parts)
+		if (part.on)
+			return true;
+
+	return false;
+}
+
+function enforce_cap() {
+	let excess = length(store.messages) - cfg.max_messages;
+
+	if (excess <= 0)
+		return;
+
+	/* drop the oldest messages that are no longer on the modem */
+	let order = sort(slice(store.messages), (a, b) => (a.rx - b.rx) || (a.id - b.id));
+	let drop = {};
+
+	for (let msg in order) {
+		if (excess <= 0)
+			break;
+
+		if (!on_modem(msg)) {
+			drop[msg.id] = true;
+			excess--;
+		}
+	}
+
+	store.messages = filter(store.messages, m => !drop[m.id]);
+	store_dirty = true;
+}
+
+function init_push() {
+	let state;
+
+	if (!cfg.pushover.enabled)
+		state = 'disabled';
+	else if (first_sync && !cfg.push_existing)
+		state = 'skipped';
+	else
+		state = 'pending';
+
+	return { state, tries: 0, next: 0, at: 0, err: null };
+}
+
+function rebuild(msg) {
+	if (!msg.concat) {
+		msg.complete = true;
+		msg.missing = [];
+		return;
+	}
+
+	let byseq = {};
+	let ts = null;
+
+	for (let part in msg.parts) {
+		if (part.dup)
+			continue;
+
+		byseq[part.seq] = part;
+
+		if (part.ts != null && (ts == null || part.ts < ts))
+			ts = part.ts;
+	}
+
+	let j = pdu.join_parts(msg.concat.total, byseq, MISSING_MARKER);
+	let was_complete = msg.complete;
+
+	msg.text = j.text;
+	msg.missing = j.missing;
+	msg.complete = !length(j.missing);
+
+	if (ts != null)
+		msg.ts = ts;
+
+	if (msg.complete) {
+		/* payload units are only needed for joining */
+		for (let part in msg.parts) {
+			delete part.data;
+			delete part.enc;
+		}
+
+		/* an incomplete version was already pushed: push the full text */
+		if (!was_complete && msg.expired && msg.push?.state == 'sent')
+			msg.push = { state: 'pending', tries: 0, next: 0, at: 0, err: null, update: true };
+	}
+}
+
+function add_part(d, st, idx, h, key) {
+	let now = time();
+	let part = { seq: d.concat?.seq ?? 1, key, st, idx, h, on: true, ts: d.ts };
+
+	if (d.concat) {
+		part.enc = d.enc;
+		part.data = d.data;
+
+		for (let msg in store.messages) {
+			if (!msg.concat || msg.complete || msg.sender != d.sender ||
+			    msg.concat.ref != d.concat.ref || msg.concat.total != d.concat.total ||
+			    abs(now - msg.rx) > 86400)
+				continue;
+
+			let dup = false;
+
+			for (let p in msg.parts)
+				if (p.seq == part.seq)
+					dup = true;
+
+			if (dup)
+				continue;
+
+			push(msg.parts, part);
+			msg.parts = sort(msg.parts, (a, b) => a.seq - b.seq);
+			rebuild(msg);
+			store_dirty = true;
+			return msg;
+		}
+	}
+
+	let msg = {
+		id: store.next_id++,
+		sender: d.sender ?? '',
+		smsc: d.smsc,
+		ts: d.ts ?? now,
+		tz: d.tz,
+		rx: now,
+		text: d.text,
+		concat: d.concat ? { ref: d.concat.ref, total: d.concat.total, ref16: d.concat.ref16 } : null,
+		complete: true,
+		missing: [],
+		parts: [ part ],
+		push: init_push()
+	};
+
+	push(store.messages, msg);
+	rebuild(msg);
+	store_dirty = true;
+
+	return msg;
+}
+
+// --- push -------------------------------------------------------------------
+
+function fmt_time(ts) {
+	let t = localtime(ts ?? time());
+
+	return sprintf('%04d-%02d-%02d %02d:%02d:%02d', t.year, t.mon, t.mday, t.hour, t.min, t.sec);
+}
+
+function hostname() {
+	return trim(readfile('/proc/sys/kernel/hostname') ?? 'OpenWrt');
+}
+
+function render_title(tpl, msg) {
+	return replace(replace(replace(tpl || '{sender}',
+		'{sender}', msg.sender || '?'),
+		'{time}', fmt_time(msg.ts)),
+		'{hostname}', hostname());
+}
+
+function push_message(msg, po) {
+	po ??= cfg.pushover;
+
+	return pushover.send({
+		token: po.token,
+		user: po.user,
+		device: po.device,
+		sound: po.sound,
+		priority: po.priority,
+		proxy: po.proxy,
+		title: render_title(po.title, msg),
+		message: msg.text,
+		timestamp: msg.ts
+	});
+}
+
+function process_push() {
+	if (!cfg.pushover.enabled)
+		return;
+
+	let now = time();
+	let budget = PUSH_BUDGET;
+	let order = sort(slice(store.messages), (a, b) => (a.rx - b.rx) || (a.id - b.id));
+
+	for (let msg in order) {
+		let p = msg.push;
+
+		if (p?.state != 'pending' || (!msg.complete && !msg.expired) || (p.next && p.next > now))
+			continue;
+
+		if (budget-- <= 0)
+			break;
+
+		let r = push_message(msg);
+
+		store_dirty = true;
+
+		if (r.ok) {
+			p.state = 'sent';
+			p.at = now;
+			p.err = null;
+			status.push_last_ok = now;
+			log(`pushed message #${msg.id}`);
+		}
+		else {
+			p.tries++;
+			p.err = r.error;
+			status.push_last_error = r.error;
+
+			if (p.tries >= cfg.pushover.max_retries) {
+				p.state = 'failed';
+				log(`giving up on message #${msg.id}: ${r.error}`);
+			}
+			else {
+				let delay = 30 * (1 << (p.tries - 1));
+				p.next = now + (delay > 3600 ? 3600 : delay);
+				log(`push of message #${msg.id} failed (${r.error}), retry in ${p.next - now}s`);
+			}
+
+			/* the network is probably down, don't hammer it */
+			break;
+		}
+	}
+}
+
+// --- modem operations -------------------------------------------------------
+
+function parse_listing(lines) {
+	let res = { entries: [], used: null, total: null, mem1: null, cnmi: null };
+	let pending = null;
+
+	for (let line in lines) {
+		let m;
+
+		if ((m = match(line, /^\+CMGL:\s*(\d+)\s*,\s*(\d+)/))) {
+			pending = { idx: +m[1], stat: +m[2] };
+			continue;
+		}
+
+		if (pending && match(line, /^[0-9A-Fa-f]+$/)) {
+			pending.pdu = line;
+			push(res.entries, pending);
+			pending = null;
+			continue;
+		}
+
+		if ((m = match(line, /^\+CPMS:\s*"([^"]*)"\s*,\s*(\d+)\s*,\s*(\d+)/))) {
+			/* query response: confirms which storage was actually listed */
+			res.mem1 = m[1];
+			res.used ??= +m[2];
+			res.total ??= +m[3];
+		}
+		else if ((m = match(line, /^\+CPMS:\s*(\d+)\s*,\s*(\d+)/))) {
+			/* set response */
+			res.used = +m[1];
+			res.total = +m[2];
+		}
+		else if ((m = match(line, /^\+CNMI:\s*(.*)$/))) {
+			res.cnmi = trim(m[1]);
+		}
+
+		/* anything else (URCs like +CMTI, RDY, ...) is ignored; a PDU line
+		 * may still follow a pending +CMGL header */
+	}
+
+	return res;
+}
+
+// A response that ended early (a stale "OK" left by another program) or that
+// belongs to somebody else's command must never be acted upon. The listing
+// therefore ends with AT+CPMS? and is only trusted if the modem confirms the
+// storage we asked for. `desync` tells the caller to stop using the port for
+// this session.
+function use_chain() {
+	return time() >= chain_retry_at;
+}
+
+function list_storage(port, s, want_cnmi, which) {
+	let r, l;
+	let chained = use_chain();
+	let t0 = clock(true) ?? clock();
+
+	which ??= 4;
+
+	let finish = (l) => {
+		let t1 = clock(true) ?? clock();
+
+		l.full = (which == 4);
+		l.ms = (t1[0] - t0[0]) * 1000 + int((t1[1] - t0[1]) / 1000000);
+		debug(`${s}: ${l.full ? 'full' : 'unread'} listing, ${length(l.entries)} entries, used ${l.used}, ${l.ms} ms${l.error ? ', ' + l.error : ''}`);
+
+		return l;
+	};
+
+	if (chained) {
+		let cmd = `AT+CMGF=0;+CPMS="${s}";+CMGL=${which}` + (want_cnmi ? ';+CNMI?' : '') + ';+CPMS?';
+
+		r = port.command(cmd, cfg.at_timeout);
+
+		if (r.ok) {
+			l = parse_listing(r.lines);
+			l.complete = (l.mem1 == s);
+
+			if (!l.complete) {
+				l.desync = true;
+				l.error = `${s}: unexpected response (port shared with another program?), will retry`;
+				l.entries = [];
+			}
+
+			return finish(l);
+		}
+
+		if (r.final != 'ERROR')
+			return finish({
+				error: r.error, entries: [], complete: false,
+				desync: !match(r.error ?? '', /^\+CMS ERROR/)
+			});
+
+		/* plain ERROR: maybe the modem does not accept concatenated
+		 * commands, retry with separate commands */
+		debug(`chained listing failed on ${s}, retrying unchained`);
+	}
+
+	let steps = [ 'AT+CMGF=0', `AT+CPMS="${s}"`, `AT+CMGL=${which}` ];
+	let lines = [];
+
+	if (want_cnmi)
+		push(steps, 'AT+CNMI?');
+
+	push(steps, 'AT+CPMS?');
+
+	for (let cmd in steps) {
+		r = port.command(cmd, cfg.at_timeout);
+
+		if (!r.ok)
+			return finish({
+				error: `${cmd}: ${r.error}`, entries: [], complete: false,
+				desync: !match(r.error ?? '', /^(\+CMS ERROR|ERROR$)/)
+			});
+
+		lines = [ ...lines, ...r.lines ];
+	}
+
+	if (chained) {
+		log('modem rejected chained AT commands, using separate commands for the next hour');
+		chain_retry_at = time() + 3600;
+	}
+
+	l = parse_listing(lines);
+	l.complete = (l.mem1 == s);
+
+	if (!l.complete) {
+		l.desync = true;
+		l.error = `${s}: unexpected response (port shared with another program?), will retry`;
+		l.entries = [];
+	}
+
+	return finish(l);
+}
+
+// Decide whether the cheap unread-only listing tells the whole story.
+//
+// Listing every stored message is slow on some modules (well over a second
+// per message on a Quectel RM520N's ME storage), so a poll normally asks only
+// for unread messages and compares the storage's message count with what is
+// already known. Anything unexpected - messages read or deleted by another
+// program, a pending deletion, an hourly safety check - triggers a full
+// listing.
+function quick_listing_enough(s, l) {
+	if (l.used == null)
+		return false;
+
+	let known = part_index();
+	let on = 0, fresh = 0;
+
+	for (let k, v in known)
+		if (v.part.st == s && v.part.on)
+			on++;
+
+	/* archive mode: copies we failed to delete need a verified listing */
+	if (cfg.mode == 'archive' && on > 0)
+		return false;
+
+	for (let e in l.entries)
+		if (e.stat <= 1 && !known[`${s}:${e.idx}:${pdu.fnv1a(e.pdu)}`])
+			fresh++;
+
+	return l.used == on + (full_info[s]?.foreign ?? 0) + fresh;
+}
+
+function full_listing_due(s) {
+	return !full_info[s] || time() - full_info[s].at >= 3600;
+}
+
+function delete_indices(port, s, idxs) {
+	if (!length(idxs))
+		return { ok: true };
+
+	for (let i = 0; i < length(idxs); i += DELETE_BATCH) {
+		let batch = slice(idxs, i, i + DELETE_BATCH);
+		let lines = [];
+
+		if (use_chain()) {
+			let cmd = `AT+CPMS="${s}"` + join('', map(batch, n => `;+CMGD=${n}`)) + ';+CPMS?';
+			let r = port.command(cmd, cfg.at_timeout);
+
+			if (!r.ok)
+				return { ok: false, error: `delete on ${s}: ${r.error}` };
+
+			lines = r.lines;
+		}
+		else {
+			for (let cmd in [ `AT+CPMS="${s}"`, ...map(batch, n => `AT+CMGD=${n}`), 'AT+CPMS?' ]) {
+				let r = port.command(cmd, cfg.at_timeout);
+
+				if (!r.ok)
+					return { ok: false, error: `${cmd}: ${r.error}` };
+
+				lines = [ ...lines, ...r.lines ];
+			}
+		}
+
+		if (parse_listing(lines).mem1 != s)
+			return { ok: false, error: `delete on ${s}: unexpected response (port shared with another program?)` };
+	}
+
+	return { ok: true };
+}
+
+function open_port() {
+	if (!cfg.device)
+		return { error: 'no modem port configured' };
+
+	return at.open(cfg.device);
+}
+
+function cnmi_check_due() {
+	return cfg.ensure_cnmi && (time() - (status.cnmi_checked ?? 0)) >= 600;
+}
+
+function fix_cnmi(port, cnmi) {
+	status.cnmi = cnmi;
+	status.cnmi_checked = time();
+
+	let mt = match(cnmi ?? '', /^(\d+)\s*,\s*(\d+)/);
+
+	/* mt=2/3 routes new messages directly to the terminal without storing
+	 * them, polling would never see them */
+	if (mt && (+mt[2] == 2 || +mt[2] == 3)) {
+		let r = port.command(`AT+CNMI=${mt[1]},1,0,0,0`, cfg.at_timeout);
+
+		log(`CNMI was "${cnmi}", switched to store-and-notify: ${r.ok ? 'OK' : r.error}`);
+
+		if (r.ok)
+			status.cnmi = `${mt[1]},1,0,0,0`;
+	}
+}
+
+function ingest(listings) {
+	let known = part_index();
+	let byhash = {};
+	let undecodable = 0;
+
+	for (let k, v in known)
+		if (!v.part.dup)
+			byhash[v.part.h] = v;
+
+	for (let s, l in listings) {
+		for (let e in l.entries) {
+			if (e.stat > 1)
+				continue;	/* stored outgoing messages */
+
+			let h = pdu.fnv1a(e.pdu);
+			let key = `${s}:${e.idx}:${h}`;
+
+			e.key = key;
+
+			if (known[key]) {
+				if (!known[key].part.on) {
+					known[key].part.on = true;
+					store_dirty = true;
+				}
+
+				continue;
+			}
+
+			/* the network delivered the very same PDU again (lost ack):
+			 * keep track of the copy so it gets deleted, but don't show or
+			 * push it twice */
+			let twin = byhash[h];
+
+			if (twin) {
+				let dpart = { seq: twin.part.seq, key, st: s, idx: e.idx, h, on: true, ts: twin.part.ts, dup: true };
+
+				push(twin.msg.parts, dpart);
+				known[key] = { msg: twin.msg, part: dpart };
+				store_dirty = true;
+				log(`duplicate delivery of message #${twin.msg.id} (${s}:${e.idx})`);
+				continue;
+			}
+
+			let d = pdu.decode(e.pdu);
+
+			if (d.skip) {
+				e.key = null;	/* status reports etc. are not ours */
+				continue;
+			}
+
+			if (d.error) {
+				undecodable++;
+				log(`undecodable PDU at ${s}:${e.idx}: ${d.error}`);
+				d = { sender: '', text: `[${d.error}] ${e.pdu}`, ts: null };
+			}
+
+			let msg = add_part(d, s, e.idx, h, key);
+
+			known[key] = { msg, part: filter(msg.parts, p => p.key == key)[0] };
+			byhash[h] = known[key];
+			if (d.concat && length(msg.parts) > 1)
+				log(`message #${msg.id}: part ${d.concat.seq}/${d.concat.total} (${s}:${e.idx})`);
+			else
+				log(`new message #${msg.id} from ${msg.sender} (${s}:${e.idx}` +
+					(d.concat ? `, part ${d.concat.seq}/${d.concat.total}` : '') + ')');
+		}
+	}
+
+	status.undecodable = undecodable;
+}
+
+function update_on_flags(listings) {
+	/* parts belonging to a completely listed storage but absent from the
+	 * listing are no longer on the modem */
+	for (let s, l in listings) {
+		if (!l.complete || !l.full)
+			continue;
+
+		let present = {};
+
+		for (let e in l.entries)
+			if (e.key)
+				present[e.key] = true;
+
+		for (let msg in store.messages) {
+			for (let part in msg.parts) {
+				if (part.st == s && part.on && !present[part.key]) {
+					part.on = false;
+					store_dirty = true;
+				}
+			}
+		}
+	}
+}
+
+function archive_delete(port, listings, errors) {
+	let known = part_index();
+
+	for (let s, l in listings) {
+		if (!l.complete)
+			continue;
+
+		let idxs = [];
+
+		for (let e in l.entries)
+			if (e.key && known[e.key])
+				push(idxs, e.idx);
+
+		if (!length(idxs))
+			continue;
+
+		let r = delete_indices(port, s, idxs);
+
+		if (!r.ok) {
+			push(errors, r.error);
+			break;
+		}
+
+		debug(`deleted ${length(idxs)} archived message(s) from ${s}`);
+
+		/* keep the storage usage shown in LuCI current */
+		if (status.storage[s]?.used != null)
+			status.storage[s].used -= length(idxs);
+
+		for (let e in l.entries) {
+			if (e.key && known[e.key]) {
+				known[e.key].part.on = false;
+				store_dirty = true;
+			}
+		}
+	}
+}
+
+function expire_incomplete() {
+	let now = time();
+
+	for (let msg in store.messages) {
+		if (!msg.complete && !msg.expired && now - msg.rx >= cfg.concat_timeout) {
+			msg.expired = true;
+			store_dirty = true;
+			log(`message #${msg.id}: parts ${join(',', msg.missing)} of ${msg.concat.total} did not arrive in time`);
+		}
+	}
+}
+
+function poll() {
+	let now = time();
+	let port = open_port();
+
+	status.last_poll = now;
+
+	if (port.error) {
+		status.last_error = port.error;
+		status.port_ok = false;
+
+		/* the network may still work: keep long-message timeouts and
+		 * pending pushes going */
+		expire_incomplete();
+		process_push();
+		store_save();
+
+		return { ok: false, error: port.error };
+	}
+
+	let listings = {};
+	let errors = [];
+	let want_cnmi = cnmi_check_due();
+
+	try {
+		for (let s in cfg.storages) {
+			if (unsupported[s] && unsupported[s] > now)
+				continue;
+
+			let l;
+
+			if (full_listing_due(s)) {
+				l = list_storage(port, s, want_cnmi, 4);
+			}
+			else {
+				l = list_storage(port, s, want_cnmi, 0);
+
+				if (!l.error && !quick_listing_enough(s, l)) {
+					/* unread-only listing marked those as read; the full
+					 * listing below still returns them */
+					l = list_storage(port, s, false, 4);
+				}
+			}
+
+			status.storage[s] = {
+				used: l.used, total: l.total, complete: !!l.complete,
+				error: l.error, checked: now, full: l.full, ms: l.ms
+			};
+
+			if (l.error) {
+				push(errors, match(l.error, /^[A-Z]{2}: /) ? l.error : `${s}: ${l.error}`);
+
+				/* storage not available (302/303) or no SIM (310): don't
+				 * waste time on it every poll */
+				if (match(l.error, /CMS ERROR: *(302|303|310)\b/))
+					unsupported[s] = now + 600;
+
+				/* the response stream is out of step, don't send anything
+				 * else in this session */
+				if (l.desync)
+					break;
+
+				continue;
+			}
+
+			delete unsupported[s];
+
+			if (want_cnmi && l.cnmi != null) {
+				fix_cnmi(port, l.cnmi);
+				want_cnmi = false;
+			}
+
+			listings[s] = l;
+		}
+
+		ingest(listings);
+		update_on_flags(listings);
+
+		for (let s, l in listings) {
+			if (l.full && l.complete) {
+				let foreign = 0;
+
+				for (let e in l.entries)
+					if (!e.key)
+						foreign++;
+
+				full_info[s] = { at: now, foreign };
+			}
+		}
+		expire_incomplete();
+
+		if (cfg.mode == 'archive') {
+			/* persist before removing anything from the modem */
+			if (store_save())
+				archive_delete(port, listings, errors);
+			else
+				push(errors, `cannot write ${store_path()}, messages are left on the modem`);
+		}
+	}
+	catch (e) {
+		push(errors, `internal error: ${e}`);
+		log(`poll failed: ${e}\n${e.stacktrace?.[0]?.context ?? ''}`);
+	}
+
+	port.close();
+
+	/* the port only "works" if the modem actually answered on it */
+	status.port_ok = length(listings) > 0;
+
+	if (length(listings) && first_sync) {
+		first_sync = false;
+		store_dirty = true;
+	}
+
+	enforce_cap();
+	store_save();
+	process_push();
+	store_save();
+
+	if (length(errors)) {
+		status.last_error = join('; ', errors);
+		log(status.last_error);
+	}
+	else {
+		status.last_error = null;
+	}
+
+	if (length(listings))
+		status.last_success = now;
+
+	return { ok: !length(errors), error: status.last_error };
+}
+
+// --- deleting ---------------------------------------------------------------
+
+// Remove the modem copies of the given messages. Returns a set of message ids
+// whose modem copy could not be removed.
+function delete_from_modem(msgs) {
+	let need = {};
+	let failed = {};
+	let errors = [];
+
+	for (let msg in msgs)
+		for (let part in msg.parts)
+			if (part.on)
+				push(need[part.st] ??= [], { msg, part });
+
+	if (length(need)) {
+		let port = open_port();
+
+		if (port.error) {
+			push(errors, port.error);
+		}
+		else {
+			try {
+				for (let s, items in need) {
+					let l = list_storage(port, s, false, 4);
+
+					if (l.error) {
+						push(errors, l.error);
+
+						if (l.desync)
+							break;
+
+						continue;
+					}
+
+					let byidx = {};
+
+					for (let e in l.entries)
+						byidx[`${s}:${e.idx}:${pdu.fnv1a(e.pdu)}`] = e.idx;
+
+					let idxs = [];
+
+					for (let it in items)
+						if (byidx[it.part.key] != null)
+							push(idxs, byidx[it.part.key]);
+
+					let r = delete_indices(port, s, uniq(idxs));
+
+					if (!r.ok) {
+						push(errors, r.error);
+						break;
+					}
+
+					/* deleted now, or already gone from the complete listing */
+					for (let it in items)
+						it.part.on = false;
+
+					store_dirty = true;
+				}
+			}
+			catch (e) {
+				push(errors, `internal error: ${e}`);
+				log(`delete failed: ${e}`);
+			}
+
+			port.close();
+		}
+	}
+
+	/* whatever still has a copy on the modem is kept in the store */
+	for (let msg in msgs)
+		if (on_modem(msg))
+			failed[msg.id] = true;
+
+	return { failed, error: length(errors) ? join('; ', errors) : null };
+}
+
+function delete_messages(ids) {
+	let want = {};
+
+	for (let id in ids)
+		want[+id] = true;
+
+	let msgs = filter(store.messages, m => want[m.id]);
+	let r = delete_from_modem(msgs);
+	let removed = 0;
+
+	store.messages = filter(store.messages, m => {
+		if (!want[m.id] || r.failed[m.id])
+			return true;
+
+		removed++;
+		return false;
+	});
+
+	if (removed)
+		store_dirty = true;
+
+	store_save();
+
+	return { deleted: removed, failed: length(keys(r.failed)), error: r.error };
+}
+
+// --- ubus API -----------------------------------------------------------------
+
+function msg_summary(m) {
+	let stor = {};
+
+	for (let p in m.parts)
+		if (p.on)
+			stor[p.st] = true;
+
+	return {
+		id: m.id,
+		sender: m.sender,
+		smsc: m.smsc,
+		ts: m.ts,
+		tz: m.tz,
+		rx: m.rx,
+		text: m.text,
+		total: m.concat?.total ?? 1,
+		have: length(filter(m.parts, p => !p.dup)),
+		missing: m.missing ?? [],
+		complete: !!m.complete,
+		expired: !!m.expired,
+		on_modem: keys(stor),
+		push: {
+			state: m.push?.state ?? 'disabled',
+			err: m.push?.err,
+			at: m.push?.at ?? 0,
+			tries: m.push?.tries ?? 0
+		}
+	};
+}
+
+function counts() {
+	let c = { total: length(store.messages), incomplete: 0, push_pending: 0, push_failed: 0, on_modem: 0 };
+
+	for (let m in store.messages) {
+		if (!m.complete) c.incomplete++;
+		if (m.push?.state == 'pending') c.push_pending++;
+		if (m.push?.state == 'failed') c.push_failed++;
+		if (on_modem(m)) c.on_modem++;
+	}
+
+	return c;
+}
+
+function port_holders() {
+	if (!cfg.device)
+		return [];
+
+	if (time() - holders_cache.at >= 10) {
+		holders_cache.at = time();
+		holders_cache.list = at.port_holders([ cfg.device ], SELF_PID)[cfg.device] ?? [];
+	}
+
+	return holders_cache.list;
+}
+
+function guarded(fn) {
+	return (req) => {
+		try {
+			maybe_reload();
+			return fn(req.args ?? {});
+		}
+		catch (e) {
+			log(`ubus handler error: ${e}`);
+			return { error: `${e}` };
+		}
+	};
+}
+
+function schedule(ms) {
+	status.next_poll = time() + int(ms / 1000);
+
+	if (poll_timer)
+		poll_timer.set(ms);
+	else
+		poll_timer = uloop.timer(ms, timer_cb);
+}
+
+timer_cb = function() {
+	try {
+		maybe_reload();
+
+		/* reading may have been switched off just now */
+		if (!cfg.enabled)
+			return;
+
+		poll();
+	}
+	catch (e) {
+		log(`poll crashed: ${e}`);
+	}
+
+	schedule(cfg.interval * 1000);
+};
+
+const CONFIG_FILE = (UCI_CONFDIR ?? '/etc/config') + '/smsforward';
+let cfg_mtime = 0;
+
+function config_mtime() {
+	return stat(CONFIG_FILE)?.mtime ?? 0;
+}
+
+function start_polling() {
+	if (cfg.enabled) {
+		schedule(1000);
+	}
+	else {
+		if (poll_timer)
+			poll_timer.cancel();
+
+		status.next_poll = 0;
+		log('reading disabled in configuration, not polling');
+	}
+}
+
+function reload_config(reason) {
+	let old_dir = cfg.store_dir;
+
+	store_save();
+	cfg = load_config();
+	cfg_mtime = config_mtime();
+	unsupported = {};
+	full_info = {};
+	holders_cache.at = 0;
+
+	if (cfg.store_dir != old_dir) {
+		store_load();
+		store_dirty = true;
+		store_rev++;
+	}
+
+	log(`configuration reloaded (${reason}): enabled=${cfg.enabled ? 1 : 0} device=${cfg.device || '-'} mode=${cfg.mode} interval=${cfg.interval}s storages=${join(',', cfg.storages)}`);
+	start_polling();
+}
+
+/* don't rely on procd alone: also notice a changed config file (manual
+ * "uci commit", installs without the init script's reload trigger, ...) */
+maybe_reload = function() {
+	if (config_mtime() != cfg_mtime)
+		reload_config('config file changed');
+};
+
+const methods = {
+	status: {
+		call: guarded(() => ({
+			...status,
+			enabled: cfg.enabled,
+			device: cfg.device,
+			mode: cfg.mode,
+			interval: cfg.interval,
+			storages: cfg.storages,
+			pushover_enabled: cfg.pushover.enabled,
+			rev: store_rev,
+			holders: port_holders(),
+			counts: counts()
+		}))
+	},
+
+	list: {
+		args: { offset: 0, limit: 0 },
+		call: guarded((a) => {
+			let all = sort(slice(store.messages), (x, y) => ((y.ts ?? y.rx) - (x.ts ?? x.rx)) || (y.id - x.id));
+			let offset = clamp(a.offset ?? 0, 0, 1e9, 0);
+			let limit = clamp(a.limit ?? 0, 0, 1000, 0) || 1000;
+
+			return {
+				total: length(all),
+				offset,
+				messages: map(slice(all, offset, offset + limit), msg_summary)
+			};
+		})
+	},
+
+	delete: {
+		args: { ids: [] },
+		call: guarded((a) => {
+			if (type(a.ids) != 'array' || !length(a.ids))
+				return { error: 'no ids given' };
+
+			return delete_messages(a.ids);
+		})
+	},
+
+	clear: {
+		call: guarded(() => delete_messages(map(store.messages, m => m.id)))
+	},
+
+	poll: {
+		call: guarded(() => {
+			let r = poll();
+			schedule(cfg.interval * 1000);
+			return r;
+		})
+	},
+
+	resend: {
+		args: { id: 0 },
+		call: guarded((a) => {
+			if (!cfg.pushover.enabled)
+				return { error: 'Pushover is disabled' };
+
+			let msg = filter(store.messages, m => m.id == +a.id)[0];
+
+			if (!msg)
+				return { error: 'no such message' };
+
+			let r = push_message(msg);
+
+			msg.push ??= init_push();
+			msg.push.tries++;
+			msg.push.state = r.ok ? 'sent' : 'failed';
+			msg.push.at = r.ok ? time() : msg.push.at;
+			msg.push.err = r.ok ? null : r.error;
+			store_dirty = true;
+			store_save();
+
+			return r;
+		})
+	},
+
+	test_push: {
+		args: { token: '', user: '', device: '', sound: '', priority: 0, proxy: '' },
+		call: guarded((a) => {
+			let po = { ...cfg.pushover };
+
+			for (let k in [ 'token', 'user', 'device', 'sound', 'proxy' ])
+				if (a[k] != null)
+					po[k] = trim(a[k]);
+
+			if (a.priority != null)
+				po.priority = clamp(a.priority, -2, 2, 0);
+
+			return push_message({
+				sender: 'smsforward',
+				ts: time(),
+				text: `Test notification from ${hostname()} (${fmt_time(time())})`
+			}, po);
+		})
+	},
+
+	ports: {
+		call: guarded(() => ({ ports: at.list_ports(SELF_PID), configured: cfg.device }))
+	},
+
+	probe: {
+		args: { device: '' },
+		call: guarded((a) => {
+			let dev = a.device || cfg.device;
+			let port = at.open(dev);
+
+			if (port.error)
+				return { ok: false, error: port.error };
+
+			let out = [];
+			let ok = true;
+
+			for (let cmd in [ 'ATI', 'AT+CPMS?', 'AT+CNMI?', 'AT+CSCA?' ]) {
+				let r = port.command(cmd, 3000);
+
+				push(out, { cmd, ok: r.ok, lines: r.lines, error: r.error });
+
+				if (cmd == 'ATI' && !r.ok)
+					ok = false;
+			}
+
+			port.close();
+
+			return { ok, device: dev, results: out, holders: at.port_holders([ dev ], SELF_PID)[dev] ?? [] };
+		})
+	}
+};
+
+/* rpcd / uhttpd add the caller's session id to every call; arguments that
+ * are not part of a method's policy make ubus reject the call outright */
+for (let name, def in methods)
+	def.args = { ...(def.args ?? {}), ubus_rpc_session: '' };
+
+// --- main -------------------------------------------------------------------
+
+cfg = load_config();
+cfg_mtime = config_mtime();
+store_load();
+
+log(`starting v${VERSION}: device=${cfg.device || '-'} mode=${cfg.mode} interval=${cfg.interval}s storages=${join(',', cfg.storages)}`);
+
+uloop.init();
+
+let conn = UBUS_SOCKET ? ubus.connect(UBUS_SOCKET) : ubus.connect();
+
+if (!conn) {
+	log(`cannot connect to ubus: ${ubus.error()}`);
+	exit(1);
+}
+
+let obj = conn.publish('smsforward', methods);
+
+if (!obj) {
+	log(`cannot publish ubus object: ${ubus.error()}`);
+	exit(1);
+}
+
+/* procd sends SIGHUP on "reload" (config changes made through LuCI) */
+let sighup = uloop.signal('SIGHUP', () => reload_config('reload requested'));
+
+start_polling();
+uloop.run();
+
+store_save();
+log('stopped');

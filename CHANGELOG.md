@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes. Versions match `PKG_VERSION` of both packages.
+
+## Unreleased
+
+## 1.1.0 - 2026-10-15
+
+### Changed
+- Split into two packages: `smsforward` (daemon) and `luci-app-smsforward` (web
+  interface); the repository is now an OpenWrt feed (`src-git openforwarder …`).
+- sysupgrade keep file renamed to `/lib/upgrade/keep.d/smsforward` (the offline
+  installer removes the old `luci-app-smsforward` one).
+- Storage usage shown in LuCI is updated right after archived messages are
+  deleted from the modem.
+
+### Added
+- Host test suites (unit, end-to-end with a simulated modem, LuCI browser test),
+  GitHub Actions for tests and OpenWrt SDK builds, offline install bundle.
+- Test hooks `SMSFORWARD_UCI_CONFDIR` and `SMSFORWARD_UBUS_SOCKET`.
+
+## 1.0.2 - 2026-10-15
+
+### Fixed
+- Settings saved in LuCI were not applied until a restart: procd ignores
+  `reload` for an unchanged command line. The init script now sends SIGHUP and
+  the daemon also reloads when `/etc/config/smsforward` changes.
+- "Port works" was shown when the port merely opened; it now requires an answer.
+- Line settings now match sms_tool (`clocal cread cs8 -parenb -cstopb
+  -crtscts`), in case another program left flow control enabled.
+- A blocked write no longer hangs the daemon.
+
+### Added
+- Port test shows other processes holding the port; clearer timeout messages.
+
+## 1.0.1 - 2026-10-15
+
+### Fixed
+- AT timeouts are idle timeouts (total cap 10 min): RM520N needs ~0.7 s per
+  stored message in ME and listings were cut off.
+
+### Changed
+- Normal polls list only unread messages and check the storage count; a full
+  listing runs on mismatch, after start/reload and hourly.
+- LuCI shows "busy reading the modem" instead of "service not running" while a
+  long listing blocks the daemon.
+
+## 1.0.0 - 2026-10-15
+
+- First version: AT/PDU reading with long-SMS assembly, archive/keep storage
+  modes, Pushover forwarding with retry, LuCI inbox and settings, Simplified
+  Chinese translation.

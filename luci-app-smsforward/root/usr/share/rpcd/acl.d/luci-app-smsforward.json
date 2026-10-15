@@ -1,0 +1,17 @@
+{
+	"luci-app-smsforward": {
+		"description": "Grant access to the SMS inbox and forwarding settings",
+		"read": {
+			"ubus": {
+				"smsforward": [ "status", "list", "ports" ]
+			},
+			"uci": [ "smsforward" ]
+		},
+		"write": {
+			"ubus": {
+				"smsforward": [ "delete", "clear", "poll", "resend", "test_push", "probe" ]
+			},
+			"uci": [ "smsforward" ]
+		}
+	}
+}

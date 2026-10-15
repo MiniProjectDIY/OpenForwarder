@@ -1,0 +1,26 @@
+# host-built OpenWrt userspace and test scratch space (tests/host/build-deps.sh, tests/run.sh)
+/tests/.host/
+/tests/.work/
+
+# offline bundles (scripts/make-bundle.sh)
+/dist/
+
+# OpenWrt build output when the repo is used in place of a feed checkout
+/bin/
+/logs/
+
+# Python
+__pycache__/
+*.pyc
+
+# compiled translations are build artifacts (po2lmo)
+*.lmo
+
+# personal agent / editor files
+CLAUDE.local.md
+.claude/settings.local.json
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

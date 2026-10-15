@@ -1,0 +1,651 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:292
+msgid "%d incomplete"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:503
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:564
+msgid "%d message(s) could not be removed from the modem and were kept: %s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:506
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:567
+msgid "%d message(s) deleted"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:289
+msgid "%d messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:89
+msgid "%d min ago"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:353
+msgid "%d of %d"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:298
+msgid "%d push failures"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:86
+msgid "%d s ago"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:302
+msgid "%d undecodable"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:296
+msgid "%d waiting to be pushed"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:254
+msgid ""
+"A failed push is retried with growing pauses (30 s up to 1 h) this many "
+"times."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:95
+msgid "A port is required"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:200
+msgid "API token / key"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:85
+msgid "AT command port"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:173
+msgid "AT command timeout"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:79
+msgid "Advanced Settings"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:554
+msgid "All %d messages will be deleted from the router. This cannot be undone."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:553
+msgid ""
+"All %d messages will be deleted, including their copies on the modem / SIM "
+"card. This cannot be undone."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:118
+msgid ""
+"Also opened by: %s. If this port does not answer reliably, another program "
+"is probably reading from it - try the other AT port."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:201
+msgid "Application token (App ID) of the Pushover application."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:184
+msgid ""
+"By default messages already on the modem when the plugin starts for the "
+"first time are stored without being pushed."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:480
+msgid "Cancel"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:131
+msgid "Close"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:431
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:522
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:537
+msgid "Delete"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:537
+msgid "Delete %d selected message(s)?"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:183
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:555
+msgid "Delete all"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:552
+msgid "Delete all messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:519
+msgid "Delete message"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:536
+msgid "Delete messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:179
+msgid "Delete selected"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:222
+msgid "Device"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309
+msgid "Disabled"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:253
+msgid "Disabled – enable it in the settings to read messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:232
+msgid "Emergency (repeats until acknowledged)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:81
+msgid "Enable reading"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309
+msgid "Enabled"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:256
+msgid "Every %d s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:98
+msgid "Expecting a device path such as /dev/ttyUSB2"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:163
+msgid "Filter by sender or text…"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:197
+msgid "Forward to Pushover"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:78
+msgid "General Settings"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:194
+msgid ""
+"Get the user key from the Pushover dashboard and create an application there "
+"for the API token."
+msgstr ""
+
+#: luci-app-smsforward/root/usr/share/rpcd/acl.d/luci-app-smsforward.json:3
+msgid "Grant access to the SMS inbox and forwarding settings"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:231
+msgid "High (bypasses quiet hours)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:179
+msgid ""
+"If another program configured the modem to hand new messages directly to a "
+"port without storing them (AT+CNMI mode 2 or 3), switch it back to store-and-"
+"notify. Otherwise this plugin would never see them."
+msgstr ""
+
+#: luci-app-smsforward/root/usr/share/luci/menu.d/luci-app-smsforward.json:14
+msgid "Inbox"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:269
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:147
+msgid "Keep messages on the modem"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:312
+msgid "Last error"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:237
+msgid "Leave empty for the default sound of the device."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:157
+msgid "Long SMS wait time"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:410
+msgid "Long SMS, %d parts"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:229
+msgid "Low (quiet)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:228
+msgid "Lowest (no notification)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:178
+msgid "Make sure new SMS are stored"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:162
+msgid "Maximum stored messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:387
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:444
+msgid "Message"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:150
+msgid "Message storage to read"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:167
+msgid "Message store directory"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:304
+msgid "Messages"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:168
+msgid ""
+"Messages are written here only when something changes. A directory on tmpfs "
+"(e.g. /tmp) avoids flash writes but loses the messages on reboot."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:581
+msgid "Messages read"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:192
+msgid ""
+"Messages read from the modem. New messages are forwarded to Pushover when "
+"enabled in the settings."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:413
+msgid "Missing parts: %s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:76
+msgid "Modem"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:153
+msgid "Modem memory (ME)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:266
+msgid "Modem port"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:286
+msgid "Modem storage"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:458
+msgid "Newer"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:358
+msgid "No matching messages."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:532
+msgid "No messages selected."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:358
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:548
+msgid "No messages."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:230
+msgid "Normal"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:113
+msgid "Not pushed"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:111
+msgid "Not pushed (existed before)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:464
+msgid "Older"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:163
+msgid ""
+"Oldest messages that are no longer on the modem are dropped beyond this "
+"number."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:417
+msgid "On modem (%s)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:249
+msgid ""
+"Optional HTTP or SOCKS5 proxy for reaching api.pushover.net, e.g. "
+"socks5h://127.0.0.1:1080. Requires curl to be installed."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:223
+msgid "Optional: only notify this device name (comma separated for several)."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:321
+msgid ""
+"Other programs also have %s open: %s. Two programs talking to the same AT "
+"port can corrupt each other's responses. The plugin detects this and "
+"retries, but if errors keep appearing choose another AT port of the modem "
+"(for example ttyUSB3 instead of ttyUSB2 on Quectel modules)."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:459
+msgid "Page %d of %d"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:412
+msgid "Parts %d/%d received"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:244
+msgid "Placeholders: {sender}, {time}, {hostname}."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:134
+msgid "Port %s responds"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:134
+msgid "Port test failed"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:227
+msgid "Priority"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:248
+msgid "Proxy"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:438
+msgid "Push"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:438
+msgid "Push again"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:109
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:593
+msgid "Push failed"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:183
+msgid "Push messages found on first start"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:107
+msgid "Push pending"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:107
+msgid "Push retrying (%d)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:103
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:593
+msgid "Pushed"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:307
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:193
+msgid "Pushover"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:279
+msgid "Pushover error: %s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:217
+msgid "Pushover keys are 30 letters and digits"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:206
+msgid "Pushover tokens are 30 letters and digits"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:138
+msgid "Read interval"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:175
+msgid "Read now"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:260
+msgid "Reading"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:72
+msgid ""
+"Reads SMS from a USB modem (for example a Quectel RM520N) through its AT "
+"command port, shows them in the inbox and forwards them to Pushover."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:253
+msgid "Retries"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:152
+msgid "SIM card (SM)"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:151
+msgid ""
+"SM is the SIM card, ME the module's own memory. Storages the modem does not "
+"support are skipped automatically."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:71
+#: luci-app-smsforward/root/usr/share/luci/menu.d/luci-app-smsforward.json:3
+msgid "SMS Forwarding"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:190
+msgid "SMS Inbox"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:270
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:146
+msgid "Save on the router and remove from the modem"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:145
+msgid ""
+"Saving on the router keeps the SIM / modem storage from filling up – a full "
+"storage stops new messages from arriving. Long messages are joined either "
+"way."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:139
+msgid "Seconds between two reads of the modem storage."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:174
+msgid ""
+"Seconds the modem may stay silent before a command counts as failed. A long "
+"listing may take much longer in total as long as the modem keeps sending."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:158
+msgid ""
+"Seconds to wait for missing parts of a long message before it is pushed with "
+"a […] marker. Parts arriving later complete the message and it is pushed "
+"again."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:368
+msgid "Select all on this page"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:261
+msgid "Send test"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:386
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:443
+msgid "Sender"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:104
+msgid ""
+"Sends a few harmless queries (ATI, AT+CPMS?, AT+CNMI?, AT+CSCA?) to the "
+"selected port."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:260
+msgid ""
+"Sends a test message with the values entered above, saving is not required."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:86
+msgid ""
+"Serial port the modem accepts AT commands on. Quectel modules usually expose "
+"two AT ports (interfaces 2 and 3, typically ttyUSB2 and ttyUSB3); prefer one "
+"that no other program uses."
+msgstr ""
+
+#: luci-app-smsforward/root/usr/share/luci/menu.d/luci-app-smsforward.json:23
+msgid "Settings"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:236
+msgid "Sound"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:388
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:445
+msgid "Status"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:268
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:144
+msgid "Storage mode"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:259
+msgid "Test notification"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:277
+msgid "Test notification sent."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:105
+msgid "Test now"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:103
+msgid "Test port"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:82
+msgid "The inbox stays available while reading is disabled."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:520
+msgid "The message will also be deleted from the modem / SIM card."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:521
+msgid "The message will be deleted from the router."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:124
+msgid ""
+"The service is still reading the modem (some modules need over a second per "
+"stored message). The page updates when it is done."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:121
+msgid ""
+"The smsforward service is not running. Start it under System → Startup or "
+"check the system log."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:385
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:442
+msgid "Time"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:243
+msgid "Title"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:211
+msgid "User key"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:212
+msgid "User or group key the notifications are sent to."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:187
+msgid "Verbose logging"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:106
+msgid "Waiting for parts"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:188
+msgid "Write details to the system log."
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:51
+msgid "in use by %s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:45
+msgid "interface %d"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:83
+msgid "just now"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:257
+msgid "last read %s"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:78
+msgid "never"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:266
+msgid "not set"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:264
+msgid "port works"
+msgstr ""
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:263
+msgid "unavailable"
+msgstr ""
