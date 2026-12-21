@@ -62,7 +62,8 @@ cmake_build() {
 		-DCMAKE_MODULE_LINKER_FLAGS="$RPATH" \
 		"$@" >>"$LOG" 2>&1
 	make -C "$dir/build-$VARIANT" -j"$JOBS" install >>"$LOG" 2>&1 || {
-		echo "build of $name failed, see $LOG" >&2
+		echo "build of $name failed, see $LOG:" >&2
+		tail -n 40 "$LOG" >&2
 		exit 1
 	}
 }
@@ -76,10 +77,14 @@ UB=$(fetch ubus openwrt/ubus "$UBUS")
 git -C "$UB" checkout -q -- ubusd_acl.c
 sed -i 's/!cl->uid/(cl->uid == 0 || cl->uid == (int)getuid())/' "$UB/ubusd_acl.c"
 cmake_build ubus "$UB" -DBUILD_LUA=OFF -DBUILD_EXAMPLES=OFF
-cmake_build ucode "$(fetch ucode jow-/ucode "$UCODE")" \
+UC=$(fetch ucode jow-/ucode "$UCODE")
+# ucode 25.12 predates const-pointer fixes needed by glibc 2.43+ with -Werror
+git -C "$UC" checkout -q -- CMakeLists.txt
+sed -i '/^[[:space:]]*-Werror$/d' "$UC/CMakeLists.txt"
+cmake_build ucode "$UC" \
 	-DUBUS_SUPPORT=ON -DUCI_SUPPORT=ON -DULOOP_SUPPORT=ON \
 	-DRTNL_SUPPORT=OFF -DNL80211_SUPPORT=OFF -DZLIB_SUPPORT=OFF \
-	-DDIGEST_SUPPORT=OFF -DDEBUG_SUPPORT=OFF
+	-DDIGEST_SUPPORT=OFF -DDEBUG_SUPPORT=OFF -DRESOLV_SUPPORT=OFF
 
 # uclient only needs the ustream-ssl header (TLS is loaded at runtime)
 SSL=$(fetch ustream-ssl openwrt/ustream-ssl "$USTREAM_SSL")

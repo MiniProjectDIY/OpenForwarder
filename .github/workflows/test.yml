@@ -34,8 +34,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: host-test-logs
-          path: tests/.work/
           include-hidden-files: true
+          path: |
+            tests/.work/
+            !tests/.work/**/*.sock
+            !tests/.work/**/*.ctl
 
   ui:
     name: LuCI browser test
@@ -67,5 +70,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ui-screenshots
-          path: tests/.work/ui/
           include-hidden-files: true
+          path: |
+            tests/.work/ui/
+            !tests/.work/ui/*.ctl
