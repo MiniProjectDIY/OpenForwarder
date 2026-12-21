@@ -10,7 +10,8 @@ Observations and AT command choices. Add findings for other modules here.
 | list unread only (normal poll) | `AT+CMGF=0;+CPMS="ME";+CMGL=0;+CPMS?` |
 | first listing after start also checks CNMI | `…;+CMGL=4;+CNMI?;+CPMS?` |
 | delete | `AT+CPMS="ME";+CMGD=3;+CMGD=7;+CPMS?` (≤8 per line) |
-| fix routing of new SMS | `AT+CNMI=2,1,0,0,0` (only if `<mt>` was 2 or 3) |
+| fix routing of new SMS | `AT+CNMI=2,1,0,0,0` (polling: if `<mt>` was 2 or 3; real-time: if not `<mode>=1/2,<mt>=1`, fallback `1,1,0,0,0`) |
+| Quectel URC port routing (real-time) | `AT+QURCCFG="urcport"` / `AT+QURCCFG="urcport","all"` (once per watch session if supported) |
 | port test (LuCI "Test port") | `ATI`, `AT+CPMS?`, `AT+CNMI?`, `AT+CSCA?` |
 
 Why this shape:
@@ -56,6 +57,11 @@ Field observations (OpenWrt snapshot, Oct 2026):
   of one message can sit at non-adjacent indices and arrive out of order.
 - China Telecom SMSC entries appear as national numbers (TOA 0xA1), e.g.
   `460030934003200`; these are shown as-is.
+- URC routing: `AT+QURCCFG="urcport"` defaults to `"usbat"` (`ttyUSB2`) on many
+  builds, so `+CMTI:` notifications may not appear on `ttyUSB3` (`"usbmodem"`).
+  In real-time mode the daemon queries `AT+QURCCFG="urcport"` and switches it
+  to `"all"` if the modem supports it (non-Quectel modules return `ERROR` and
+  are left alone).
 
 ## Manual testing on the router
 

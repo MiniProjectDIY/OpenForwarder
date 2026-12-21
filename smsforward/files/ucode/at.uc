@@ -60,6 +60,8 @@ export function open(dev) {
 	return {
 		fh, dev,
 		echo_cmd: null,
+		idle_buf: '',
+		cmti_lines: [],
 
 		close: function() {
 			if (this.fh) {
@@ -69,7 +71,8 @@ export function open(dev) {
 		},
 
 		drain: function() {
-			let junk = '';
+			let junk = this.idle_buf;
+			this.idle_buf = '';
 
 			for (let i = 0; i < 64; i++) {
 				let d = this.fh.read(4096);
@@ -80,7 +83,74 @@ export function open(dev) {
 				junk += d;
 			}
 
+			if (length(junk)) {
+				for (let raw in split(junk, /[\r\n]+/)) {
+					let line = trim(raw);
+
+					if (match(line, /^\+CMTI:/i))
+						push(this.cmti_lines, line);
+				}
+			}
+
 			return junk;
+		},
+
+		// Read unsolicited bytes while the port is idle (called from uloop).
+		read_idle: function() {
+			let res = { lines: [], cmti: false, foreign: false, reset: false, eof: false, error: null };
+
+			if (!this.fh) {
+				res.eof = true;
+				return res;
+			}
+
+			while (true) {
+				let d = this.fh.read(4096);
+
+				if (d == null) {
+					let err = io.error();
+
+					if (!is_eagain(err))
+						res.error = err ?? 'read failed';
+
+					break;
+				}
+
+				if (d == '') {
+					res.eof = true;
+					break;
+				}
+
+				this.idle_buf += d;
+
+				if (length(this.idle_buf) > 65536)
+					this.idle_buf = '';
+			}
+
+			while (true) {
+				let m = match(this.idle_buf, /^([^\r\n]*)[\r\n]+/);
+
+				if (!m)
+					break;
+
+				this.idle_buf = substr(this.idle_buf, length(m[0]));
+
+				let line = trim(m[1]);
+
+				if (line == '')
+					continue;
+
+				push(res.lines, line);
+
+				if (match(line, /^\+CMTI:/i))
+					res.cmti = true;
+				else if (match(line, /^(OK|ERROR|COMMAND NOT SUPPORT|\+CM[ES] ERROR:.*|AT[+I0-9].*)$/i))
+					res.foreign = true;
+				else if (match(line, /^(RDY|\+CFUN:[ \t]*1)$/i))
+					res.reset = true;
+			}
+
+			return res;
 		},
 
 		// Send one command line and collect response lines.
@@ -171,6 +241,7 @@ export function open(dev) {
 						continue;
 
 					if (match(line, FINAL_RE)) {
+						this.idle_buf = buf;
 						return {
 							ok: (line == 'OK'),
 							final: line,
@@ -179,6 +250,9 @@ export function open(dev) {
 							ms: now_ms() - started
 						};
 					}
+
+					if (match(line, /^\+CMTI:/i))
+						push(this.cmti_lines, line);
 
 					push(lines, line);
 				}

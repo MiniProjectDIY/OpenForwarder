@@ -24,6 +24,8 @@ state = {
     "cmgf": 0,
     "mem1": "SM",
     "cnmi": "2,2,0,0,0",       # deliberately "direct to TE" to test the fix-up
+    "qurccfg": None,
+    "slave_fd": slave,
     "storage": {"SM": {}, "ME": {}},
     "capacity": {"SM": 50, "ME": 180},
     "faults": set(),
@@ -114,6 +116,16 @@ def run_single(cmd):
     if m:
         state["cnmi"] = m.group(1)
         return [], None
+    if cmd == '+QURCCFG="urcport"':
+        if state.get("qurccfg") is None:
+            return None, "ERROR"
+        return ['+QURCCFG: "urcport","%s"' % state["qurccfg"]], None
+    m = re.fullmatch(r'\+QURCCFG="urcport","(\w+)"', cmd)
+    if m:
+        if state.get("qurccfg") is None:
+            return None, "ERROR"
+        state["qurccfg"] = m.group(1)
+        return [], None
     if cmd == "+CSCA?":
         return ['+CSCA: "+8613800210500",145'], None
     if cmd == "I":
@@ -181,6 +193,22 @@ def control(conn):
         idx = free_index(mem)
         state["storage"][mem][idx] = (req.get("stat", 0), req["pdu"])
         res["idx"] = idx
+        if req.get("notify") and re.match(r"^[12],1\b", state["cnmi"]):
+            out('\r\n+CMTI: "%s",%d\r\n' % (mem, idx))
+    elif op == "hold_slave":
+        if req["on"]:
+            if state["slave_fd"] is None:
+                state["slave_fd"] = os.open(slave_name, os.O_RDWR | os.O_NOCTTY)
+        else:
+            if state["slave_fd"] is not None:
+                os.close(state["slave_fd"])
+                state["slave_fd"] = None
+    elif op == "set_cnmi":
+        state["cnmi"] = req["cnmi"]
+    elif op == "set_qurccfg":
+        state["qurccfg"] = req["val"]
+    elif op == "raw_out":
+        out(req["data"])
     elif op == "fault":
         state["faults"].add(req["name"])
     elif op == "clear_fault":
@@ -196,6 +224,7 @@ def control(conn):
     elif op == "dump":
         res["storage"] = {m: {str(k): v for k, v in s.items()} for m, s in state["storage"].items()}
         res["cnmi"] = state["cnmi"]
+        res["qurccfg"] = state.get("qurccfg")
         res["log"] = state["log"][-50:]
     elif op == "remove":
         state["storage"][req["mem"]].pop(req["idx"], None)
@@ -216,6 +245,7 @@ while True:
         try:
             data = os.read(master, 4096)
         except OSError:
+            time.sleep(0.02)
             continue
         buf += data
         while b"\r" in buf:

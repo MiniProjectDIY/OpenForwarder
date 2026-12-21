@@ -251,6 +251,18 @@ return view.extend({
 
 		if (!st.enabled)
 			polling = E('span', { 'class': 'smsf-warn' }, [ _('Disabled – enable it in the settings to read messages') ]);
+		else if (st.realtime && st.realtime_active)
+			polling = E('span', {}, [
+				badge(_('Real-time'), 'smsf-ok'), ' ',
+				_('fallback every %d s').format(st.poll_interval || st.interval), ' · ',
+				_('last read %s').format(fmtAgo(st.last_poll))
+			]);
+		else if (st.realtime)
+			polling = E('span', {}, [
+				badge(_('Real-time paused'), 'smsf-warn'), ' ',
+				_('Every %d s').format(st.interval), ' · ',
+				_('last read %s').format(fmtAgo(st.last_poll))
+			]);
 		else
 			polling = E('span', {}, [
 				_('Every %d s').format(st.interval), ' · ',
@@ -316,11 +328,23 @@ return view.extend({
 		if (this.busy)
 			nodes.unshift(E('div', { 'class': 'alert-message notice' }, [ errorText({ message: 'timeout' }) ]));
 
-		if (st.holders && st.holders.length)
+		if (st.holders && st.holders.length) {
+			const who = st.holders.map(h => '%s (%d)'.format(h.comm, h.pid)).join(', ');
+
 			nodes.push(E('div', { 'class': 'alert-message warning' }, [
-				_('Other programs also have %s open: %s. Two programs talking to the same AT port can corrupt each other\'s responses. The plugin detects this and retries, but if errors keep appearing choose another AT port of the modem (for example ttyUSB3 instead of ttyUSB2 on Quectel modules).')
-					.format(st.device, st.holders.map(h => '%s (%d)'.format(h.comm, h.pid)).join(', '))
+				st.realtime
+					? _('Other programs also have %s open: %s. Real-time reading is paused and the plugin fell back to polling every %d s until the port is no longer shared. Choose another AT port of the modem (for example ttyUSB3 instead of ttyUSB2 on Quectel modules) or stop the other program to use real-time reading.')
+						.format(st.device, who, st.interval)
+					: _('Other programs also have %s open: %s. Two programs talking to the same AT port can corrupt each other\'s responses. The plugin detects this and retries, but if errors keep appearing choose another AT port of the modem (for example ttyUSB3 instead of ttyUSB2 on Quectel modules).')
+						.format(st.device, who)
 			]));
+		}
+		else if (st.enabled && st.realtime && !st.realtime_active && st.realtime_blocked === 'shared') {
+			nodes.push(E('div', { 'class': 'alert-message warning' }, [
+				_('Detected another program talking to %s. Real-time reading is temporarily paused and the plugin fell back to polling every %d s. Choose an unused AT port of the modem to keep real-time reading active.')
+					.format(st.device, st.interval)
+			]));
+		}
 
 		dom.content(this.statusNode, nodes);
 	},

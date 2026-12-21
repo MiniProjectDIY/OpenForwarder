@@ -430,6 +430,114 @@ def main():
     check("corrupt store kept as .bad", os.path.exists(STORE + "/messages.json.bad"))
     stop_daemon()
 
+    print("[14] real-time mode (+CMTI) and port contention fallback")
+    modem({"op": "hold_slave", "on": True})
+    write_config(realtime="1", interval="300")
+    start_daemon()
+    time.sleep(2)
+    st = ubus("status")
+    check("realtime blocked when port is shared",
+          st.get("realtime") is True and st.get("realtime_active") is False and st.get("realtime_blocked") == "shared", st)
+
+    modem({"op": "set_cnmi", "cnmi": "0,0,0,0,0"})
+    modem({"op": "set_qurccfg", "val": "usbat"})
+    modem({"op": "hold_slave", "on": False})
+    r = ubus("poll")
+    st = ubus("status")
+    d = modem({"op": "dump"})
+    check("realtime active once port is free",
+          r.get("ok") is True and st.get("realtime_active") is True and st.get("realtime_blocked") is None and st.get("poll_interval") == 300, st)
+    check("CNMI and Quectel urcport configured for realtime",
+          d.get("cnmi") == "2,1,0,0,0" and d.get("qurccfg") == "all", (d.get("cnmi"), d.get("qurccfg")))
+
+    n0 = len(pushes())
+    t0 = time.time()
+    modem({"op": "add", "mem": "ME", "pdu": sms("95588", "实时短信验证码 8848"), "notify": True})
+    deadline = t0 + 3.0
+    while time.time() < deadline and len(pushes()) < n0 + 1:
+        time.sleep(0.05)
+    dt_rt = time.time() - t0
+    d = modem({"op": "dump"})
+    check("realtime single SMS pushed quickly",
+          len(pushes()) == n0 + 1 and dt_rt < 3.0 and pushes()[-1]["message"] == "实时短信验证码 8848", (len(pushes()) - n0, dt_rt, pushes()[-1:]))
+    check("realtime single SMS archived", d["storage"]["ME"] == {}, d["storage"])
+
+    n0 = len(pushes())
+    rt_long_text = "实时长短信分段合并测试内容。" * 10
+    parts = long_sms("10086", rt_long_text, 0x61)
+    check("realtime long SMS has 3+ parts", len(parts) >= 3, len(parts))
+    for pd in parts:
+        modem({"op": "add", "mem": "ME", "pdu": pd, "notify": True})
+        time.sleep(0.08)
+    deadline = time.time() + 4.0
+    while time.time() < deadline and len(pushes()) < n0 + 1:
+        time.sleep(0.05)
+    time.sleep(0.5)
+    d = modem({"op": "dump"})
+    check("realtime long SMS joined and pushed once",
+          len(pushes()) == n0 + 1 and pushes()[-1]["message"] == rt_long_text, (len(pushes()) - n0, pushes()[-1:]))
+    check("realtime long SMS archived", d["storage"]["ME"] == {}, d["storage"])
+
+    r = ubus("probe", {"device": DEV})
+    st = ubus("status")
+    check("probe works while watching", r.get("ok") is True and st.get("realtime_active") is True, (r, st))
+
+    time.sleep(1.1)
+    write_config(realtime="1", mode="keep", interval="300")
+    ubus("poll")
+    modem({"op": "add", "mem": "SM", "pdu": sms("10010", "realtime keep delete"), "notify": True})
+    deadline = time.time() + 3.0
+    found = None
+    while time.time() < deadline:
+        matches = [m for m in ubus("list")["messages"] if m["text"] == "realtime keep delete"]
+        if matches:
+            found = matches[0]
+            break
+        time.sleep(0.05)
+    check("realtime keep SMS ingested", found is not None)
+    if found:
+        r = ubus("delete", {"ids": [found["id"]]})
+        d = modem({"op": "dump"})
+        st = ubus("status")
+        check("delete works while watching",
+              r.get("deleted") == 1 and d["storage"]["SM"] == {} and st.get("realtime_active") is True, (r, d["storage"], st))
+
+    modem({"op": "raw_out", "data": "\r\n+CSQ: 25,99\r\n\r\nOK\r\n"})
+    time.sleep(0.5)
+    st = ubus("status")
+    check("foreign idle traffic pauses realtime",
+          st.get("realtime_active") is False and st.get("realtime_blocked") == "shared", st)
+
+    modem({"op": "hold_slave", "on": True})
+    time.sleep(1.1)
+    write_config(realtime="1", interval="10")
+    ubus("poll")
+    st = ubus("status")
+    check("holder pauses realtime after reload",
+          st.get("realtime_active") is False and st.get("realtime_blocked") == "shared", st)
+
+    modem({"op": "hold_slave", "on": False})
+    ubus("poll")
+    st = ubus("status")
+    check("realtime resumes when holder releases port",
+          st.get("realtime_active") is True and st.get("realtime_blocked") is None, st)
+
+    time.sleep(1.1)
+    write_config(realtime="0", interval="300")
+    ubus("poll")
+    st = ubus("status")
+    check("realtime=0 disables watching", st.get("realtime") is False and st.get("realtime_active") is False, st)
+    modem({"op": "add", "mem": "SM", "pdu": sms("95555", "disabled realtime test"), "notify": True})
+    time.sleep(1.0)
+    check("realtime=0 ignores idle +CMTI",
+          not any(m["text"] == "disabled realtime test" for m in ubus("list")["messages"]))
+    ubus("poll")
+    check("manual poll reads message when realtime=0",
+          any(m["text"] == "disabled realtime test" for m in ubus("list")["messages"]))
+
+    modem({"op": "hold_slave", "on": True})
+    stop_daemon()
+
 
 try:
     main()

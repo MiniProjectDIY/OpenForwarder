@@ -12,7 +12,7 @@
 import * as uci from 'uci';
 import * as ubus from 'ubus';
 import * as uloop from 'uloop';
-import { readfile, writefile, rename, mkdir, access, readlink, unlink, stat } from 'fs';
+import { readfile, writefile, rename, mkdir, access, readlink, unlink, stat, realpath } from 'fs';
 import * as pdu from 'smsforward.pdu';
 import * as at from 'smsforward.at';
 import * as pushover from 'smsforward.pushover';
@@ -23,6 +23,10 @@ const SELF_PID = +(readlink('/proc/self') ?? 0);
 const DELETE_BATCH = 8;
 const PUSH_BUDGET = 10;
 const MISSING_MARKER = '[…]';
+const URC_DEBOUNCE_MS = 250;
+const URC_MAX_WAIT_MS = 1500;
+const REALTIME_FALLBACK_SEC = 300;
+const HOUSEKEEP_MS = 10000;
 
 /* overridable for the host test suite only (see tests/README.md) */
 const UCI_CONFDIR = getenv('SMSFORWARD_UCI_CONFDIR') || null;
@@ -37,8 +41,17 @@ let chain_retry_at = 0;	/* separate AT commands until then */
 let unsupported = {};		/* storage -> retry-after timestamp */
 let full_info = {};		/* storage -> { at, foreign } of the last full listing */
 let poll_timer = null;
+let watch_port = null;
+let watch_handle = null;
+let watch_cnmi_ok = false;
+let watch_qurc_done = false;
+let urc_timer = null;
+let urc_first_ms = 0;
+let house_timer = null;
+let conflict_until = 0;
+let last_rt_log = '';
 let holders_cache = { at: 0, list: [] };
-let timer_cb, maybe_reload;	/* assigned further down */
+let timer_cb, maybe_reload, schedule, on_watch_io, urc_cb, house_cb;	/* assigned further down */
 
 let status = {
 	version: VERSION,
@@ -48,6 +61,8 @@ let status = {
 	last_success: 0,
 	last_error: null,
 	next_poll: 0,
+	realtime_active: false,
+	realtime_blocked: null,
 	storage: {},
 	undecodable: 0,
 	cnmi: null,
@@ -66,6 +81,11 @@ function debug(msg) {
 
 function abs(v) {
 	return v < 0 ? -v : v;
+}
+
+function now_ms() {
+	let c = clock(true) ?? clock();
+	return c[0] * 1000 + int(c[1] / 1000000);
 }
 
 function clamp(v, lo, hi, def) {
@@ -95,6 +115,7 @@ function load_config() {
 	return {
 		enabled: m.enabled == '1',
 		device: m.device ?? '',
+		realtime: m.realtime != '0',
 		interval: clamp(m.interval ?? 30, 5, 86400, 30),
 		mode: (m.mode == 'keep') ? 'keep' : 'archive',
 		storages: uniq(storages),
@@ -622,15 +643,212 @@ function cnmi_check_due() {
 	return cfg.ensure_cnmi && (time() - (status.cnmi_checked ?? 0)) >= 600;
 }
 
-function fix_cnmi(port, cnmi) {
+function log_rt_once(key, msg) {
+	if (last_rt_log != key) {
+		last_rt_log = key;
+		log(msg);
+	}
+}
+
+function fresh_holders() {
+	holders_cache.at = time();
+	holders_cache.list = cfg.device ? (at.port_holders([ cfg.device ], SELF_PID)[cfg.device] ?? []) : [];
+	return holders_cache.list;
+}
+
+function pause_watch() {
+	if (watch_handle) {
+		watch_handle.delete();
+		watch_handle = null;
+	}
+
+	if (urc_timer) {
+		urc_timer.cancel();
+		urc_timer = null;
+	}
+
+	urc_first_ms = 0;
+}
+
+function stop_realtime() {
+	pause_watch();
+
+	if (watch_port) {
+		watch_port.close();
+		watch_port = null;
+	}
+
+	watch_cnmi_ok = false;
+	watch_qurc_done = false;
+	status.realtime_active = false;
+}
+
+function conflict_cooldown() {
+	return clamp(cfg.interval * 2, 10, 300, 60);
+}
+
+function effective_interval() {
+	if (watch_port && status.realtime_active)
+		return cfg.interval > REALTIME_FALLBACK_SEC ? cfg.interval : REALTIME_FALLBACK_SEC;
+
+	return cfg.interval;
+}
+
+function arm_urc_poll(delay_ms) {
+	let t = now_ms();
+
+	if (!urc_first_ms)
+		urc_first_ms = t;
+
+	let wait = delay_ms ?? URC_DEBOUNCE_MS;
+
+	if (t + wait - urc_first_ms > URC_MAX_WAIT_MS) {
+		wait = URC_MAX_WAIT_MS - (t - urc_first_ms);
+		if (wait < 10)
+			wait = 10;
+	}
+
+	if (urc_timer)
+		urc_timer.set(wait);
+	else
+		urc_timer = uloop.timer(wait, urc_cb);
+}
+
+function handle_idle_events(ev) {
+	if (ev.eof || ev.error) {
+		let why = ev.error ?? 'EOF';
+
+		stop_realtime();
+		status.port_ok = false;
+		status.realtime_blocked = 'error';
+		log_rt_once('eof:' + cfg.device, `real-time watch on ${cfg.device} ended (${why}), falling back to polling`);
+		schedule(cfg.interval * 1000);
+		return;
+	}
+
+	if (ev.foreign) {
+		conflict_until = time() + conflict_cooldown();
+		stop_realtime();
+		status.realtime_blocked = 'shared';
+		holders_cache.at = 0;
+		log_rt_once('foreign:' + cfg.device, `real-time mode paused: detected another program talking to ${cfg.device}; falling back to ${cfg.interval}s polling`);
+		schedule(cfg.interval * 1000);
+		return;
+	}
+
+	if (ev.reset) {
+		watch_cnmi_ok = false;
+		status.cnmi_checked = 0;
+		arm_urc_poll(1000);
+	}
+
+	if (ev.cmti) {
+		debug(`+CMTI notification on ${cfg.device}`);
+		arm_urc_poll(URC_DEBOUNCE_MS);
+	}
+}
+
+function resume_watch() {
+	let holders = fresh_holders();
+
+	if (!cfg.enabled || !cfg.realtime || length(holders) > 0 || time() < conflict_until || !watch_cnmi_ok) {
+		stop_realtime();
+
+		if (!cfg.enabled || !cfg.realtime) {
+			status.realtime_blocked = null;
+		}
+		else if (length(holders) > 0 || time() < conflict_until) {
+			status.realtime_blocked = 'shared';
+
+			if (length(holders) > 0)
+				log_rt_once('shared:' + cfg.device,
+					`real-time mode paused: ${cfg.device} is also opened by ${join(', ', map(holders, x => x.comm + '(' + x.pid + ')'))}; falling back to ${cfg.interval}s polling`);
+		}
+		else {
+			status.realtime_blocked = 'cnmi';
+		}
+
+		return false;
+	}
+
+	watch_handle = uloop.handle(watch_port.fh, on_watch_io, uloop.ULOOP_READ);
+
+	if (!watch_handle) {
+		log(`cannot watch ${cfg.device} in uloop: ${uloop.error()}`);
+		stop_realtime();
+		status.realtime_blocked = 'error';
+		return false;
+	}
+
+	status.realtime_active = true;
+	status.realtime_blocked = null;
+	log_rt_once('active:' + cfg.device, `real-time mode active on ${cfg.device}`);
+
+	if (length(watch_port.cmti_lines) > 0) {
+		watch_port.cmti_lines = [];
+		arm_urc_poll(URC_DEBOUNCE_MS);
+	}
+
+	if (length(watch_port.idle_buf) > 0)
+		handle_idle_events(watch_port.read_idle());
+
+	return status.realtime_active;
+}
+
+function fix_cnmi(port, cnmi, want_rt) {
 	status.cnmi = cnmi;
 	status.cnmi_checked = time();
 
-	let mt = match(cnmi ?? '', /^(\d+)\s*,\s*(\d+)/);
+	let mt = match(cnmi ?? '', /^([0-9]+)[ \t]*,[ \t]*([0-9]+)/);
+
+	if (want_rt) {
+		if (mt && (+mt[1] == 1 || +mt[1] == 2) && +mt[2] == 1) {
+			watch_cnmi_ok = true;
+		}
+		else {
+			let target = '2,1,0,0,0';
+			let r = port.command('AT+CNMI=' + target, cfg.at_timeout);
+
+			if (!r.ok) {
+				target = '1,1,0,0,0';
+				r = port.command('AT+CNMI=' + target, cfg.at_timeout);
+			}
+
+			if (r.ok) {
+				status.cnmi = target;
+				watch_cnmi_ok = true;
+				log(`CNMI was "${cnmi}", set to ${target} for real-time notifications`);
+			}
+			else {
+				watch_cnmi_ok = false;
+				log(`modem rejected store-and-notify CNMI (${r.error}), real-time mode unavailable`);
+			}
+		}
+
+		if (watch_cnmi_ok && !watch_qurc_done) {
+			watch_qurc_done = true;
+
+			let qr = port.command('AT+QURCCFG="urcport"', 2000);
+
+			if (qr.ok) {
+				for (let line in qr.lines) {
+					let qm = match(line, /^\+QURCCFG:[ \t]*"urcport"[ \t]*,[ \t]*"([^"]+)"/i);
+
+					if (qm && lc(qm[1]) != 'all') {
+						let sr = port.command('AT+QURCCFG="urcport","all"', 2000);
+						debug(`Quectel urcport was "${qm[1]}", set to "all": ${sr.ok ? 'OK' : sr.error}`);
+						break;
+					}
+				}
+			}
+		}
+
+		return;
+	}
 
 	/* mt=2/3 routes new messages directly to the terminal without storing
 	 * them, polling would never see them */
-	if (mt && (+mt[2] == 2 || +mt[2] == 3)) {
+	if (cfg.ensure_cnmi && mt && (+mt[2] == 2 || +mt[2] == 3)) {
 		let r = port.command(`AT+CNMI=${mt[1]},1,0,0,0`, cfg.at_timeout);
 
 		log(`CNMI was "${cnmi}", switched to store-and-notify: ${r.ok ? 'OK' : r.error}`);
@@ -787,13 +1005,26 @@ function expire_incomplete() {
 
 function poll() {
 	let now = time();
-	let port = open_port();
+
+	pause_watch();
+
+	let holders = fresh_holders();
+
+	if (length(holders) > 0 && watch_port)
+		stop_realtime();
+
+	let can_rt = cfg.enabled && cfg.realtime && length(holders) == 0 && now >= conflict_until;
+	let port = watch_port ?? open_port();
 
 	status.last_poll = now;
 
 	if (port.error) {
+		stop_realtime();
 		status.last_error = port.error;
 		status.port_ok = false;
+
+		if (cfg.enabled && cfg.realtime)
+			status.realtime_blocked = 'error';
 
 		/* the network may still work: keep long-message timeouts and
 		 * pending pushes going */
@@ -806,12 +1037,18 @@ function poll() {
 
 	let listings = {};
 	let errors = [];
-	let want_cnmi = cnmi_check_due();
+	let want_cnmi = (can_rt && !watch_cnmi_ok) || cnmi_check_due();
+	let saw_desync = false;
 
 	try {
 		for (let s in cfg.storages) {
 			if (unsupported[s] && unsupported[s] > now)
 				continue;
+
+			port.cmti_lines = filter(port.cmti_lines, l => {
+				let m = match(l, /^\+CMTI:[ \t]*"?([A-Z0-9]+)"?/i);
+				return m && uc(m[1]) != s;
+			});
 
 			let l;
 
@@ -843,8 +1080,10 @@ function poll() {
 
 				/* the response stream is out of step, don't send anything
 				 * else in this session */
-				if (l.desync)
+				if (l.desync) {
+					saw_desync = true;
 					break;
+				}
 
 				continue;
 			}
@@ -852,11 +1091,24 @@ function poll() {
 			delete unsupported[s];
 
 			if (want_cnmi && l.cnmi != null) {
-				fix_cnmi(port, l.cnmi);
+				fix_cnmi(port, l.cnmi, can_rt);
 				want_cnmi = false;
 			}
 
 			listings[s] = l;
+		}
+
+		if (can_rt && want_cnmi && !watch_cnmi_ok && !saw_desync && length(listings) > 0) {
+			let cr = port.command('AT+CNMI?', cfg.at_timeout);
+
+			if (cr.ok) {
+				let cl = parse_listing(cr.lines);
+
+				if (cl.cnmi != null) {
+					fix_cnmi(port, cl.cnmi, true);
+					want_cnmi = false;
+				}
+			}
 		}
 
 		ingest(listings);
@@ -888,7 +1140,42 @@ function poll() {
 		log(`poll failed: ${e}\n${e.stacktrace?.[0]?.context ?? ''}`);
 	}
 
-	port.close();
+	if (saw_desync)
+		conflict_until = time() + conflict_cooldown();
+
+	holders = fresh_holders();
+	can_rt = cfg.enabled && cfg.realtime && !saw_desync && length(listings) > 0 && length(holders) == 0 && time() >= conflict_until;
+
+	if (can_rt && watch_cnmi_ok) {
+		watch_port = port;
+		resume_watch();
+	}
+	else {
+		if (port != watch_port)
+			port.close();
+
+		stop_realtime();
+
+		if (!cfg.enabled || !cfg.realtime) {
+			status.realtime_blocked = null;
+		}
+		else if (length(holders) > 0 || saw_desync || time() < conflict_until) {
+			status.realtime_blocked = 'shared';
+
+			if (length(holders) > 0)
+				log_rt_once('shared:' + cfg.device,
+					`real-time mode paused: ${cfg.device} is also opened by ${join(', ', map(holders, x => x.comm + '(' + x.pid + ')'))}; falling back to ${cfg.interval}s polling`);
+			else if (saw_desync)
+				log_rt_once('desync:' + cfg.device,
+					`real-time mode paused: unexpected response on ${cfg.device} (port shared?); falling back to ${cfg.interval}s polling`);
+		}
+		else if (length(listings) > 0 && !watch_cnmi_ok) {
+			status.realtime_blocked = 'cnmi';
+		}
+		else {
+			status.realtime_blocked = 'error';
+		}
+	}
 
 	/* the port only "works" if the modem actually answered on it */
 	status.port_ok = length(listings) > 0;
@@ -932,21 +1219,43 @@ function delete_from_modem(msgs) {
 				push(need[part.st] ??= [], { msg, part });
 
 	if (length(need)) {
-		let port = open_port();
+		let reused = (watch_port != null);
+		let port;
+
+		if (reused) {
+			pause_watch();
+			port = watch_port;
+		}
+		else {
+			port = open_port();
+		}
 
 		if (port.error) {
 			push(errors, port.error);
 		}
 		else {
+			let desync = false;
+			let fatal_err = false;
+
 			try {
 				for (let s, items in need) {
+					port.cmti_lines = filter(port.cmti_lines, l => {
+						let m = match(l, /^\+CMTI:[ \t]*"?([A-Z0-9]+)"?/i);
+						return m && uc(m[1]) != s;
+					});
+
 					let l = list_storage(port, s, false, 4);
 
 					if (l.error) {
 						push(errors, l.error);
 
-						if (l.desync)
+						if (l.desync) {
+							desync = true;
 							break;
+						}
+
+						if (!match(l.error, /\+CMS ERROR/))
+							fatal_err = true;
 
 						continue;
 					}
@@ -966,6 +1275,12 @@ function delete_from_modem(msgs) {
 
 					if (!r.ok) {
 						push(errors, r.error);
+
+						if (match(r.error ?? '', /unexpected response/))
+							desync = true;
+						else if (!match(r.error ?? '', /\+CMS ERROR/))
+							fatal_err = true;
+
 						break;
 					}
 
@@ -979,9 +1294,28 @@ function delete_from_modem(msgs) {
 			catch (e) {
 				push(errors, `internal error: ${e}`);
 				log(`delete failed: ${e}`);
+				fatal_err = true;
 			}
 
-			port.close();
+			if (reused) {
+				if (desync) {
+					conflict_until = time() + conflict_cooldown();
+					stop_realtime();
+					status.realtime_blocked = 'shared';
+					schedule(cfg.interval * 1000);
+				}
+				else if (fatal_err) {
+					stop_realtime();
+					status.realtime_blocked = 'error';
+					schedule(cfg.interval * 1000);
+				}
+				else if (!resume_watch()) {
+					schedule(cfg.interval * 1000);
+				}
+			}
+			else {
+				port.close();
+			}
 		}
 	}
 
@@ -1089,14 +1423,40 @@ function guarded(fn) {
 	};
 }
 
-function schedule(ms) {
+schedule = function(ms) {
 	status.next_poll = time() + int(ms / 1000);
 
 	if (poll_timer)
 		poll_timer.set(ms);
 	else
 		poll_timer = uloop.timer(ms, timer_cb);
-}
+};
+
+on_watch_io = function() {
+	if (!watch_port)
+		return;
+
+	handle_idle_events(watch_port.read_idle());
+};
+
+urc_cb = function() {
+	urc_first_ms = 0;
+
+	try {
+		maybe_reload();
+
+		if (!cfg.enabled)
+			return;
+
+		poll();
+	}
+	catch (e) {
+		log(`poll crashed: ${e}`);
+	}
+
+	if (cfg.enabled)
+		schedule(effective_interval() * 1000);
+};
 
 timer_cb = function() {
 	try {
@@ -1112,7 +1472,37 @@ timer_cb = function() {
 		log(`poll crashed: ${e}`);
 	}
 
-	schedule(cfg.interval * 1000);
+	if (cfg.enabled)
+		schedule(effective_interval() * 1000);
+};
+
+house_cb = function() {
+	try {
+		maybe_reload();
+
+		if (cfg.enabled) {
+			if (watch_port) {
+				let h = fresh_holders();
+
+				if (length(h) > 0) {
+					stop_realtime();
+					status.realtime_blocked = 'shared';
+					log_rt_once('shared:' + cfg.device,
+						`real-time mode paused: ${cfg.device} is also opened by ${join(', ', map(h, x => x.comm + '(' + x.pid + ')'))}; falling back to ${cfg.interval}s polling`);
+					schedule(cfg.interval * 1000);
+				}
+			}
+
+			expire_incomplete();
+			process_push();
+			store_save();
+		}
+	}
+	catch (e) {
+		log(`housekeeping error: ${e}`);
+	}
+
+	house_timer.set(HOUSEKEEP_MS);
 };
 
 const CONFIG_FILE = (UCI_CONFDIR ?? '/etc/config') + '/smsforward';
@@ -1127,6 +1517,9 @@ function start_polling() {
 		schedule(1000);
 	}
 	else {
+		stop_realtime();
+		status.realtime_blocked = null;
+
 		if (poll_timer)
 			poll_timer.cancel();
 
@@ -1138,6 +1531,10 @@ function start_polling() {
 function reload_config(reason) {
 	let old_dir = cfg.store_dir;
 
+	stop_realtime();
+	conflict_until = 0;
+	last_rt_log = '';
+	status.realtime_blocked = null;
 	store_save();
 	cfg = load_config();
 	cfg_mtime = config_mtime();
@@ -1151,7 +1548,7 @@ function reload_config(reason) {
 		store_rev++;
 	}
 
-	log(`configuration reloaded (${reason}): enabled=${cfg.enabled ? 1 : 0} device=${cfg.device || '-'} mode=${cfg.mode} interval=${cfg.interval}s storages=${join(',', cfg.storages)}`);
+	log(`configuration reloaded (${reason}): enabled=${cfg.enabled ? 1 : 0} device=${cfg.device || '-'} realtime=${cfg.realtime ? 1 : 0} mode=${cfg.mode} interval=${cfg.interval}s storages=${join(',', cfg.storages)}`);
 	start_polling();
 }
 
@@ -1168,6 +1565,10 @@ const methods = {
 			...status,
 			enabled: cfg.enabled,
 			device: cfg.device,
+			realtime: cfg.realtime,
+			realtime_active: status.realtime_active,
+			realtime_blocked: status.realtime_blocked,
+			poll_interval: effective_interval(),
 			mode: cfg.mode,
 			interval: cfg.interval,
 			storages: cfg.storages,
@@ -1210,7 +1611,7 @@ const methods = {
 	poll: {
 		call: guarded(() => {
 			let r = poll();
-			schedule(cfg.interval * 1000);
+			schedule(effective_interval() * 1000);
 			return r;
 		})
 	},
@@ -1268,7 +1669,17 @@ const methods = {
 		args: { device: '' },
 		call: guarded((a) => {
 			let dev = a.device || cfg.device;
-			let port = at.open(dev);
+			let reused = watch_port && (watch_port.dev == dev ||
+				(realpath(watch_port.dev) ?? watch_port.dev) == (realpath(dev) ?? dev));
+			let port;
+
+			if (reused) {
+				pause_watch();
+				port = watch_port;
+			}
+			else {
+				port = at.open(dev);
+			}
 
 			if (port.error)
 				return { ok: false, error: port.error };
@@ -1285,7 +1696,13 @@ const methods = {
 					ok = false;
 			}
 
-			port.close();
+			if (reused) {
+				if (!resume_watch() && cfg.enabled)
+					schedule(cfg.interval * 1000);
+			}
+			else {
+				port.close();
+			}
 
 			return { ok, device: dev, results: out, holders: at.port_holders([ dev ], SELF_PID)[dev] ?? [] };
 		})
@@ -1324,8 +1741,10 @@ if (!obj) {
 /* procd sends SIGHUP on "reload" (config changes made through LuCI) */
 let sighup = uloop.signal('SIGHUP', () => reload_config('reload requested'));
 
+house_timer = uloop.timer(HOUSEKEEP_MS, house_cb);
 start_polling();
 uloop.run();
 
+stop_realtime();
 store_save();
 log('stopped');

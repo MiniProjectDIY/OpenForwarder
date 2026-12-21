@@ -6,19 +6,21 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:292
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:304
 msgid "%d incomplete"
 msgstr "%d 条不完整"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:503 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:564
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:527
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:588
 msgid "%d message(s) could not be removed from the modem and were kept: %s"
 msgstr "%d 条短信无法从 modem 删除，已保留：%s"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:506 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:567
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:530
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:591
 msgid "%d message(s) deleted"
 msgstr "已删除 %d 条短信"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:289
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:301
 msgid "%d messages"
 msgstr "共 %d 条"
 
@@ -26,11 +28,11 @@ msgstr "共 %d 条"
 msgid "%d min ago"
 msgstr "%d 分钟前"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:353
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:377
 msgid "%d of %d"
 msgstr "%d / %d 条"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:298
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:310
 msgid "%d push failures"
 msgstr "%d 条推送失败"
 
@@ -38,15 +40,15 @@ msgstr "%d 条推送失败"
 msgid "%d s ago"
 msgstr "%d 秒前"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:302
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:314
 msgid "%d undecodable"
 msgstr "%d 条无法解析"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:296
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:308
 msgid "%d waiting to be pushed"
 msgstr "%d 条等待推送"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:254
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:259
 msgid "A failed push is retried with growing pauses (30 s up to 1 h) this many times."
 msgstr "推送失败后按递增间隔（30 秒起，最长 1 小时）重试的次数。"
 
@@ -54,7 +56,7 @@ msgstr "推送失败后按递增间隔（30 秒起，最长 1 小时）重试的
 msgid "A port is required"
 msgstr "必须指定端口"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:200
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:205
 msgid "API token / key"
 msgstr "API Token / App Key"
 
@@ -62,7 +64,7 @@ msgstr "API Token / App Key"
 msgid "AT command port"
 msgstr "AT 指令端口"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:173
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:178
 msgid "AT command timeout"
 msgstr "AT 指令超时"
 
@@ -70,11 +72,11 @@ msgstr "AT 指令超时"
 msgid "Advanced Settings"
 msgstr "高级设置"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:554
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:578
 msgid "All %d messages will be deleted from the router. This cannot be undone."
 msgstr "将从路由器删除全部 %d 条短信，此操作不可撤销。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:553
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:577
 msgid "All %d messages will be deleted, including their copies on the modem / SIM card. This cannot be undone."
 msgstr "将删除全部 %d 条短信，包括 modem / SIM 卡上的副本，此操作不可撤销。"
 
@@ -82,15 +84,15 @@ msgstr "将删除全部 %d 条短信，包括 modem / SIM 卡上的副本，此�
 msgid "Also opened by: %s. If this port does not answer reliably, another program is probably reading from it - try the other AT port."
 msgstr "该端口同时被以下进程打开：%s。如果这个口响应不稳定，多半是有别的程序在读它，请换另一个 AT 口试试。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:201
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:206
 msgid "Application token (App ID) of the Pushover application."
 msgstr "Pushover 应用的 API Token（App ID）。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:184
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:189
 msgid "By default messages already on the modem when the plugin starts for the first time are stored without being pushed."
 msgstr "默认情况下，插件第一次启动时 modem 上已有的短信只保存、不推送。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:480
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:504
 msgid "Cancel"
 msgstr "取消"
 
@@ -98,27 +100,30 @@ msgstr "取消"
 msgid "Close"
 msgstr "关闭"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:431 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:522 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:537
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:455
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:546
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:561
 msgid "Delete"
 msgstr "删除"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:537
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:561
 msgid "Delete %d selected message(s)?"
 msgstr "删除选中的 %d 条短信？"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:183 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:555
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:183
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:579
 msgid "Delete all"
 msgstr "清空"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:552
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:576
 msgid "Delete all messages"
 msgstr "清空全部短信"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:519
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:543
 msgid "Delete message"
 msgstr "删除短信"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:536
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:560
 msgid "Delete messages"
 msgstr "删除短信"
 
@@ -126,11 +131,15 @@ msgstr "删除短信"
 msgid "Delete selected"
 msgstr "删除选中"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:222
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:344
+msgid "Detected another program talking to %s. Real-time reading is temporarily paused and the plugin fell back to polling every %d s. Choose an unused AT port of the modem to keep real-time reading active."
+msgstr "检测到其他程序正在操作 %s。实时读取已暂时停止并退回每 %d 秒定时轮询。请改用未被占用的 AT 口以保持实时读取。"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:227
 msgid "Device"
 msgstr "设备"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:321
 msgid "Disabled"
 msgstr "已停用"
 
@@ -138,7 +147,7 @@ msgstr "已停用"
 msgid "Disabled – enable it in the settings to read messages"
 msgstr "已停用，请在设置中启用读取"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:232
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:237
 msgid "Emergency (repeats until acknowledged)"
 msgstr "紧急（重复提醒直到确认）"
 
@@ -146,11 +155,12 @@ msgstr "紧急（重复提醒直到确认）"
 msgid "Enable reading"
 msgstr "启用读取"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:321
 msgid "Enabled"
 msgstr "已启用"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:256
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:263
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:268
 msgid "Every %d s"
 msgstr "每 %d 秒"
 
@@ -162,7 +172,7 @@ msgstr "需要设备路径，例如 /dev/ttyUSB2"
 msgid "Filter by sender or text…"
 msgstr "按发件人或内容筛选…"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:197
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:202
 msgid "Forward to Pushover"
 msgstr "推送到 Pushover"
 
@@ -170,7 +180,7 @@ msgstr "推送到 Pushover"
 msgid "General Settings"
 msgstr "基本设置"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:194
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:199
 msgid "Get the user key from the Pushover dashboard and create an application there for the API token."
 msgstr "在 Pushover 控制台获取 User Key，并在其中创建一个应用以获得 API Token。"
 
@@ -178,11 +188,11 @@ msgstr "在 Pushover 控制台获取 User Key，并在其中创建一个应用�
 msgid "Grant access to the SMS inbox and forwarding settings"
 msgstr "授予访问短信收件箱和转发设置的权限"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:231
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:236
 msgid "High (bypasses quiet hours)"
 msgstr "高（忽略免打扰时段）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:179
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:184
 msgid "If another program configured the modem to hand new messages directly to a port without storing them (AT+CNMI mode 2 or 3), switch it back to store-and-notify. Otherwise this plugin would never see them."
 msgstr "如果其他程序把 modem 设置成新短信直接送到端口而不保存（AT+CNMI 模式 2 或 3），则改回“保存并通知”，否则本插件永远读不到这些短信。"
 
@@ -190,63 +200,69 @@ msgstr "如果其他程序把 modem 设置成新短信直接送到端口而不�
 msgid "Inbox"
 msgstr "收件箱"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:269 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:147
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:281
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:152
 msgid "Keep messages on the modem"
 msgstr "保留在 modem 上"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:312
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:139
+msgid "Keep the AT port open and listen for new-message notifications (+CMTI) from the modem. Pauses automatically and falls back to the read interval while another program has the port open; turn this off if your modem has trouble with a permanently open port."
+msgstr "保持打开 AT 端口并监听 modem 的新短信通知（+CMTI），收到后立即读取。当检测到其他程序同时打开该端口时会自动暂停并退回定时读取；如果模块不支持常驻打开端口，可关闭此项。"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:324
 msgid "Last error"
 msgstr "最近错误"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:237
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:242
 msgid "Leave empty for the default sound of the device."
 msgstr "留空则使用设备默认提示音。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:157
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:162
 msgid "Long SMS wait time"
 msgstr "长短信等待时间"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:410
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:434
 msgid "Long SMS, %d parts"
 msgstr "长短信，%d 段"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:229
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:234
 msgid "Low (quiet)"
 msgstr "低（静音）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:228
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:233
 msgid "Lowest (no notification)"
 msgstr "最低（不提醒）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:178
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:183
 msgid "Make sure new SMS are stored"
 msgstr "确保新短信写入存储"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:162
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:167
 msgid "Maximum stored messages"
 msgstr "最多保存条数"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:387 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:444
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:411
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:468
 msgid "Message"
 msgstr "内容"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:150
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:155
 msgid "Message storage to read"
 msgstr "读取的短信存储"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:167
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:172
 msgid "Message store directory"
 msgstr "短信保存目录"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:304
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:316
 msgid "Messages"
 msgstr "短信"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:168
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:173
 msgid "Messages are written here only when something changes. A directory on tmpfs (e.g. /tmp) avoids flash writes but loses the messages on reboot."
 msgstr "只有内容变化时才会写入。放在 tmpfs（如 /tmp）下可避免写闪存，但重启后短信会丢失。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:581
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:605
 msgid "Messages read"
 msgstr "已读取短信"
 
@@ -254,7 +270,7 @@ msgstr "已读取短信"
 msgid "Messages read from the modem. New messages are forwarded to Pushover when enabled in the settings."
 msgstr "从 modem 读取到的短信。在设置中启用后，新短信会推送到 Pushover。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:413
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:437
 msgid "Missing parts: %s"
 msgstr "缺少分段：%s"
 
@@ -262,35 +278,36 @@ msgstr "缺少分段：%s"
 msgid "Modem"
 msgstr "Modem"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:153
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:158
 msgid "Modem memory (ME)"
 msgstr "模块存储（ME）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:266
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:278
 msgid "Modem port"
 msgstr "Modem 端口"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:286
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:298
 msgid "Modem storage"
 msgstr "Modem 存储"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:458
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:482
 msgid "Newer"
 msgstr "较新"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:358
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:382
 msgid "No matching messages."
 msgstr "没有匹配的短信。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:532
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:556
 msgid "No messages selected."
 msgstr "未选择短信。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:358 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:548
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:382
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:572
 msgid "No messages."
 msgstr "没有短信。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:230
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:235
 msgid "Normal"
 msgstr "普通"
 
@@ -302,39 +319,43 @@ msgstr "未推送"
 msgid "Not pushed (existed before)"
 msgstr "未推送（启动前已存在）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:464
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:488
 msgid "Older"
 msgstr "较早"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:163
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:168
 msgid "Oldest messages that are no longer on the modem are dropped beyond this number."
 msgstr "超过此数量时，删除已不在 modem 上的最旧短信。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:417
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:441
 msgid "On modem (%s)"
 msgstr "在 modem 上（%s）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:249
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:254
 msgid "Optional HTTP or SOCKS5 proxy for reaching api.pushover.net, e.g. socks5h://127.0.0.1:1080. Requires curl to be installed."
 msgstr "可选，访问 api.pushover.net 使用的 HTTP 或 SOCKS5 代理，例如 socks5h://127.0.0.1:1080。需要安装 curl。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:223
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:228
 msgid "Optional: only notify this device name (comma separated for several)."
 msgstr "可选：只推送到这个设备名（多个用逗号分隔）。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:321
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:336
+msgid "Other programs also have %s open: %s. Real-time reading is paused and the plugin fell back to polling every %d s until the port is no longer shared. Choose another AT port of the modem (for example ttyUSB3 instead of ttyUSB2 on Quectel modules) or stop the other program to use real-time reading."
+msgstr "以下程序也打开了 %s：%s。实时读取已暂停，在端口解除共享前已退回每 %d 秒定时轮询。请改用 modem 的另一个空闲 AT 口（例如移远模块用 ttyUSB3 代替 ttyUSB2）或停止占用该端口的程序以启用实时读取。"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:338
 msgid "Other programs also have %s open: %s. Two programs talking to the same AT port can corrupt each other's responses. The plugin detects this and retries, but if errors keep appearing choose another AT port of the modem (for example ttyUSB3 instead of ttyUSB2 on Quectel modules)."
 msgstr "以下程序也打开了 %s：%s。两个程序同时使用同一个 AT 口会互相打乱响应。插件能识别这种情况并重试，但如果错误频繁出现，请改用 modem 的另一个 AT 口（例如移远模块用 ttyUSB3 代替 ttyUSB2）。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:459
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:483
 msgid "Page %d of %d"
 msgstr "第 %d / %d 页"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:412
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:436
 msgid "Parts %d/%d received"
 msgstr "已收到 %d/%d 段"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:244
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:249
 msgid "Placeholders: {sender}, {time}, {hostname}."
 msgstr "可用占位符：{sender}（发件人）、{time}（时间）、{hostname}（主机名）。"
 
@@ -346,27 +367,28 @@ msgstr "端口 %s 有响应"
 msgid "Port test failed"
 msgstr "端口测试失败"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:227
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:232
 msgid "Priority"
 msgstr "优先级"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:248
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:253
 msgid "Proxy"
 msgstr "代理"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:438
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:462
 msgid "Push"
 msgstr "推送"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:438
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:462
 msgid "Push again"
 msgstr "重新推送"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:109 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:593
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:109
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:617
 msgid "Push failed"
 msgstr "推送失败"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:183
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:188
 msgid "Push messages found on first start"
 msgstr "首次启动时推送已有短信"
 
@@ -378,27 +400,30 @@ msgstr "等待推送"
 msgid "Push retrying (%d)"
 msgstr "推送重试中（%d）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:103 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:593
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:103
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:617
 msgid "Pushed"
 msgstr "已推送"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:307 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:309 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:193
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:319
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:321
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:198
 msgid "Pushover"
 msgstr "Pushover"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:279
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:284
 msgid "Pushover error: %s"
 msgstr "Pushover 错误：%s"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:217
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:222
 msgid "Pushover keys are 30 letters and digits"
 msgstr "Pushover User Key 为 30 位字母和数字"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:206
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:211
 msgid "Pushover tokens are 30 letters and digits"
 msgstr "Pushover Token 为 30 位字母和数字"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:138
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:143
 msgid "Read interval"
 msgstr "读取间隔"
 
@@ -406,7 +431,7 @@ msgstr "读取间隔"
 msgid "Read now"
 msgstr "立即读取"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:260
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:272
 msgid "Reading"
 msgstr "读取"
 
@@ -414,19 +439,32 @@ msgstr "读取"
 msgid "Reads SMS from a USB modem (for example a Quectel RM520N) through its AT command port, shows them in the inbox and forwards them to Pushover."
 msgstr "通过 AT 指令端口读取 USB modem（例如移远 RM520N）上的短信，在收件箱中显示，并推送到 Pushover。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:253
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:256
+msgid "Real-time"
+msgstr "实时监听中"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:262
+msgid "Real-time paused"
+msgstr "实时读取已暂停"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:138
+msgid "Real-time reading"
+msgstr "实时读取"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:258
 msgid "Retries"
 msgstr "重试次数"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:152
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:157
 msgid "SIM card (SM)"
 msgstr "SIM 卡（SM）"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:151
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:156
 msgid "SM is the SIM card, ME the module's own memory. Storages the modem does not support are skipped automatically."
 msgstr "SM 是 SIM 卡，ME 是模块自身的存储。modem 不支持的存储会被自动跳过。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:71 luci-app-smsforward/root/usr/share/luci/menu.d/luci-app-smsforward.json:3
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:71
+#: luci-app-smsforward/root/usr/share/luci/menu.d/luci-app-smsforward.json:3
 msgid "SMS Forwarding"
 msgstr "短信转发"
 
@@ -434,35 +472,37 @@ msgstr "短信转发"
 msgid "SMS Inbox"
 msgstr "短信收件箱"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:270 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:146
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:282
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:151
 msgid "Save on the router and remove from the modem"
 msgstr "保存到路由器并从 modem 删除"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:145
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:150
 msgid "Saving on the router keeps the SIM / modem storage from filling up – a full storage stops new messages from arriving. Long messages are joined either way."
 msgstr "保存到路由器可以避免 SIM 卡 / 模块存储被占满（存储满了会收不到新短信）。两种模式都会合并长短信。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:139
-msgid "Seconds between two reads of the modem storage."
-msgstr "两次读取 modem 存储之间的秒数。"
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:144
+msgid "Seconds between two reads of the modem storage (used as a fallback check while real-time reading is active)."
+msgstr "两次读取 modem 存储之间的秒数（实时读取生效时作为兜底检查间隔）。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:174
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:179
 msgid "Seconds the modem may stay silent before a command counts as failed. A long listing may take much longer in total as long as the modem keeps sending."
 msgstr "modem 连续多少秒没有任何输出就判定指令失败。只要 modem 还在持续输出，读取大量短信时总耗时可以远超这个值。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:158
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:163
 msgid "Seconds to wait for missing parts of a long message before it is pushed with a […] marker. Parts arriving later complete the message and it is pushed again."
 msgstr "等待长短信缺失分段的秒数，超时后带 […] 标记推送。之后收到的分段会补全短信并重新推送。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:368
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:392
 msgid "Select all on this page"
 msgstr "全选本页"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:261
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:266
 msgid "Send test"
 msgstr "发送测试"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:386 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:443
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:410
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:467
 msgid "Sender"
 msgstr "发件人"
 
@@ -470,7 +510,7 @@ msgstr "发件人"
 msgid "Sends a few harmless queries (ATI, AT+CPMS?, AT+CNMI?, AT+CSCA?) to the selected port."
 msgstr "向所选端口发送几条只读查询指令（ATI、AT+CPMS?、AT+CNMI?、AT+CSCA?）。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:260
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:265
 msgid "Sends a test message with the values entered above, saving is not required."
 msgstr "用上面填写的值发送一条测试消息，无需先保存。"
 
@@ -482,23 +522,25 @@ msgstr "modem 接收 AT 指令的串口。移远模块通常有两个 AT 口（�
 msgid "Settings"
 msgstr "设置"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:236
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:241
 msgid "Sound"
 msgstr "提示音"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:388 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:445
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:412
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:469
 msgid "Status"
 msgstr "状态"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:268 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:144
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:280
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:149
 msgid "Storage mode"
 msgstr "存储方式"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:259
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:264
 msgid "Test notification"
 msgstr "测试推送"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:277
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:282
 msgid "Test notification sent."
 msgstr "测试推送已发送。"
 
@@ -514,11 +556,11 @@ msgstr "测试端口"
 msgid "The inbox stays available while reading is disabled."
 msgstr "停用读取后收件箱仍可查看。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:520
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:544
 msgid "The message will also be deleted from the modem / SIM card."
 msgstr "该短信也会从 modem / SIM 卡上删除。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:521
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:545
 msgid "The message will be deleted from the router."
 msgstr "该短信将从路由器上删除。"
 
@@ -530,23 +572,24 @@ msgstr "后台正在读取 modem（部分模块每条存储短信需要一秒以
 msgid "The smsforward service is not running. Start it under System → Startup or check the system log."
 msgstr "smsforward 服务未运行。请在“系统 → 启动项”中启动，或查看系统日志。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:385 luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:442
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:409
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:466
 msgid "Time"
 msgstr "时间"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:243
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:248
 msgid "Title"
 msgstr "标题"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:211
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:216
 msgid "User key"
 msgstr "User Key"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:212
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:217
 msgid "User or group key the notifications are sent to."
 msgstr "接收通知的用户或群组 Key。"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:187
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:192
 msgid "Verbose logging"
 msgstr "详细日志"
 
@@ -554,9 +597,13 @@ msgstr "详细日志"
 msgid "Waiting for parts"
 msgstr "等待其余分段"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:188
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:193
 msgid "Write details to the system log."
 msgstr "在系统日志中记录详细信息。"
+
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:257
+msgid "fallback every %d s"
+msgstr "每 %d 秒兜底检查"
 
 #: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/settings.js:51
 msgid "in use by %s"
@@ -570,7 +617,9 @@ msgstr "接口 %d"
 msgid "just now"
 msgstr "刚刚"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:257
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:258
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:264
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:269
 msgid "last read %s"
 msgstr "上次读取 %s"
 
@@ -578,14 +627,17 @@ msgstr "上次读取 %s"
 msgid "never"
 msgstr "从未"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:266
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:278
 msgid "not set"
 msgstr "未设置"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:264
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:276
 msgid "port works"
 msgstr "正常"
 
-#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:263
+#: luci-app-smsforward/htdocs/luci-static/resources/view/smsforward/inbox.js:275
 msgid "unavailable"
 msgstr "不可用"
+
+#~ msgid "Seconds between two reads of the modem storage."
+#~ msgstr "两次读取 modem 存储之间的秒数。"

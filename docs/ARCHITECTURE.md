@@ -100,6 +100,37 @@ Every CNMI check (every 10 min, chained into the first listing as `+CNMI?`):
 if `<mt>` is 2 or 3 (messages routed to a port, not stored) the daemon sets
 `AT+CNMI=<mode>,1,0,0,0` when `ensure_cnmi` is on.
 
+### Real-time mode (`+CMTI` URC watch)
+
+When `main.realtime` is enabled (default `1`) and the port is unshared, the
+daemon keeps the AT port open between polls and watches it via `uloop.handle`
+(`ULOOP_READ`):
+
+- On entering real-time mode, `fix_cnmi()` ensures store-and-notify routing
+  (`AT+CNMI=2,1,0,0,0`, falling back to `1,1,0,0,0`) and, on Quectel modules
+  supporting `AT+QURCCFG="urcport"`, sets it to `"all"` once per session so
+  URCs reach secondary AT ports such as `ttyUSB3`.
+- Incoming `+CMTI:` notifications trigger a debounced poll (250 ms debounce,
+  1.5 s max wait) so multi-part long SMS bursts are collected together.
+- Any trailing bytes read right after a final AT response are saved in
+  `port.idle_buf`, and `+CMTI:` lines seen during `drain()` or `command()`
+  are tracked in `port.cmti_lines` (cleared per storage right before listing)
+  so notifications arriving mid-session are not missed.
+- A low-frequency fallback poll runs every `max(interval, 300)` seconds; a
+  10 s housekeeping timer handles `maybe_reload()`, holder re-checks,
+  `expire_incomplete()`, and Pushover retries.
+- **Port-contention fallback**: the daemon does not fight other processes for
+  the port. Real-time watching is skipped or immediately suspended (closing
+  the port and falling back to `interval` polling) if:
+  1. another process holds the port open in `/proc/*/fd` (`fresh_holders()`),
+  2. a command response fails the trailing `+CPMS?` check (`desync`), or
+  3. foreign AT traffic (`OK`, `ERROR`, `COMMAND NOT SUPPORT`,
+     `+CM[ES] ERROR:`, `AT...`) appears on the idle watched port.
+  `desync` and foreign idle traffic trigger a cooldown (`clamp(interval*2, 10,
+  300)` s). Watching resumes automatically on a later poll once contention clears.
+- `delete_from_modem()` and `probe` (when targeting the watched device) pause
+  the `uloop.handle`, reuse the open port, and resume watching afterwards.
+
 ### AT transport (`at.uc`)
 
 `port.command(cmd, idle_ms, max_ms)`:
@@ -198,7 +229,7 @@ throw: errors come back as `{ "error": "…" }`.
 
 | Method | Args | Returns |
 |---|---|---|
-| `status` | – | config summary, `port_ok`, `last_poll`, `last_error`, `storage{SM:{used,total,error,full,ms}}`, `holders[]`, `counts{}`, `rev`, `cnmi` |
+| `status` | – | config summary, `port_ok`, `last_poll`, `last_error`, `realtime`, `realtime_active`, `realtime_blocked` (`null`/`shared`/`cnmi`/`error`), `poll_interval`, `storage{SM:{used,total,error,full,ms}}`, `holders[]`, `counts{}`, `rev`, `cnmi` |
 | `list` | `offset`, `limit` (int, max 1000) | `{ total, offset, messages[] }` newest first (`msg_summary`) |
 | `delete` | `ids` (array of int) | `{ deleted, failed, error }`; messages whose modem copy could not be removed stay |
 | `clear` | – | like `delete` for all messages |
@@ -217,7 +248,8 @@ poll, resend, test_push, probe; UCI `smsforward` read/write.
 |---|---|---|
 | `main.enabled` | `0` | poll the modem (the ubus API runs regardless) |
 | `main.device` | `/dev/ttyUSB2` | AT port |
-| `main.interval` | `30` | seconds between polls (5–86400) |
+| `main.realtime` | `1` | keep the AT port open and listen for `+CMTI` notifications when unshared |
+| `main.interval` | `30` | seconds between polls (5–86400; fallback floor 300 s while real-time is active) |
 | `main.mode` | `archive` | `archive` = store and delete from modem, `keep` = leave on modem |
 | `main.storage` (list) | `SM`, `ME` | storages to read |
 | `main.concat_timeout` | `600` | seconds to wait for missing long-SMS parts |

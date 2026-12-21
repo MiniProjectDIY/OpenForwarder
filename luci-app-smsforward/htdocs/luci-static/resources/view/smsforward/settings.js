@@ -135,8 +135,13 @@ return view.extend({
 			}).catch(e => ui.addTimeLimitedNotification(null, E('p', {}, [ e.message ]), 8000, 'warning'));
 		};
 
+		o = s.taboption('general', form.Flag, 'realtime', _('Real-time reading'),
+			_('Keep the AT port open and listen for new-message notifications (+CMTI) from the modem. Pauses automatically and falls back to the read interval while another program has the port open; turn this off if your modem has trouble with a permanently open port.'));
+		o.default = '1';
+		o.rmempty = false;
+
 		o = s.taboption('general', form.Value, 'interval', _('Read interval'),
-			_('Seconds between two reads of the modem storage.'));
+			_('Seconds between two reads of the modem storage (used as a fallback check while real-time reading is active).'));
 		o.datatype = 'range(5,86400)';
 		o.placeholder = '30';
 		o.default = '30';

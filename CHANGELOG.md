@@ -4,6 +4,18 @@ All notable changes. Versions match `PKG_VERSION` of both packages.
 
 ## Unreleased
 
+### Added
+- Optional real-time SMS reading mode (`main.realtime`, enabled by default):
+  keeps the AT port open to listen for `+CMTI` notifications via `uloop`, with
+  a 250 ms debounce for multi-part SMS and a 300 s fallback poll. On Quectel
+  modems, `AT+QURCCFG="urcport"` is set to `"all"` once per session so URCs
+  reach secondary AT ports (e.g. `ttyUSB3`).
+- Automatic port-contention fallback for real-time mode: if another process
+  holds the port open, a command response desyncs, or foreign AT traffic shows
+  up while idle, real-time listening is paused, the port is closed, the daemon
+  falls back to periodic `interval` polling, and LuCI displays a warning until
+  the port is no longer shared.
+
 ## 1.1.0 - 2026-10-15
 
 ### Changed
