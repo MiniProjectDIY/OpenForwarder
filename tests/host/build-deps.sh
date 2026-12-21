@@ -71,7 +71,11 @@ echo "host deps for ucode $VARIANT -> $P"
 
 cmake_build libubox "$(fetch libubox openwrt/libubox "$LIBUBOX")" -DBUILD_LUA=OFF -DBUILD_EXAMPLES=OFF
 cmake_build uci "$(fetch uci openwrt/uci "$UCI")" -DBUILD_LUA=OFF
-cmake_build ubus "$(fetch ubus openwrt/ubus "$UBUS")" -DBUILD_LUA=OFF -DBUILD_EXAMPLES=OFF
+UB=$(fetch ubus openwrt/ubus "$UBUS")
+# allow non-root host tests to publish objects on their own private ubusd
+git -C "$UB" checkout -q -- ubusd_acl.c
+sed -i 's/!cl->uid/(cl->uid == 0 || cl->uid == (int)getuid())/' "$UB/ubusd_acl.c"
+cmake_build ubus "$UB" -DBUILD_LUA=OFF -DBUILD_EXAMPLES=OFF
 cmake_build ucode "$(fetch ucode jow-/ucode "$UCODE")" \
 	-DUBUS_SUPPORT=ON -DUCI_SUPPORT=ON -DULOOP_SUPPORT=ON \
 	-DRTNL_SUPPORT=OFF -DNL80211_SUPPORT=OFF -DZLIB_SUPPORT=OFF \

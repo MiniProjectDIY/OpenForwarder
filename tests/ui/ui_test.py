@@ -187,3 +187,4 @@ with sync_playwright() as pw:
     browser.close()
 
 print("RESULT:", "ALL PASSED" if not fails else fails)
+sys.exit(1 if fails else 0)

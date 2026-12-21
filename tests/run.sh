@@ -34,9 +34,9 @@ fi
 
 for v in $VARIANTS; do
 	HOST=$REPO/tests/.host/$v
+	export SMSF_HOST=$HOST
 	[ -x "$HOST/bin/ucode" ] || sh tests/host/build-deps.sh "$v"
 
-	export SMSF_HOST=$HOST
 	export LD_LIBRARY_PATH=$HOST/lib
 	W=$REPO/tests/.work/unit-$v
 	rm -rf "$W"

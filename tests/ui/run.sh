@@ -21,4 +21,5 @@ for loc in ${1:-zh-CN en-US}; do
 	python3 "$REPO/tests/ui/ui_test.py" "$loc" || rc=1
 	sh "$REPO/tests/ui/stack.sh" stop
 done
+chmod -R a+rX "${SMSF_WORK:-$REPO/tests/.work/ui}" 2>/dev/null || true
 exit $rc
