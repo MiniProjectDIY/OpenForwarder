@@ -2,7 +2,7 @@
 
 All notable changes. Versions match `PKG_VERSION` of both packages.
 
-## Unreleased
+## 1.2.0 - 2026-12-26
 
 ### Added
 - Optional real-time SMS reading mode (`main.realtime`, enabled by default):
@@ -15,6 +15,9 @@ All notable changes. Versions match `PKG_VERSION` of both packages.
   up while idle, real-time listening is paused, the port is closed, the daemon
   falls back to periodic `interval` polling, and LuCI displays a warning until
   the port is no longer shared.
+- Architecture-independent `.ipk` packages (`*_all.ipk`, via
+  `scripts/make-ipk.sh`) in GitHub Releases alongside `.apk` packages and the
+  offline install bundle.
 
 ## 1.1.0 - 2026-10-15
 

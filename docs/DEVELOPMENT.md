@@ -110,7 +110,7 @@ Adding a language: create `po/<lang>/smsforward.po` from the template
 | Workflow | Trigger | Jobs |
 |---|---|---|
 | `test.yml` | push, PR | host suites for both ucode variants; LuCI browser test |
-| `build.yml` | push to main, PR, tags `v*` | OpenWrt SDK build (`openwrt/gh-action-sdk`) for `master` and `openwrt-25.12`; on tags a GitHub release with the `.apk` files and the offline bundle |
+| `build.yml` | push to main, PR, tags `v*` | OpenWrt SDK build (`openwrt/gh-action-sdk`) for `master` and `openwrt-25.12`; on tags a GitHub release with the `.apk` files, `.ipk` files and the offline bundle |
 
 The SDK action rejects init scripts that are not `shfmt -w -sr -s` clean.
 

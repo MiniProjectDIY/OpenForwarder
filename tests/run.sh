@@ -56,5 +56,50 @@ for v in $VARIANTS; do
 	SMSF_WORK=$REPO/tests/.work/e2e-$v python3 tests/e2e/e2e.py || fail=1
 done
 
+if [ -x "$REPO/tests/.host/master/bin/po2lmo" ]; then
+	echo "== ipk packaging check"
+	DIST="$REPO/tests/.work/dist"
+	rm -rf "$DIST"
+	if SMSF_HOST="$REPO/tests/.host/master" DIST_DIR="$DIST" sh scripts/make-ipk.sh; then
+		python3 - "$DIST" <<'PY' || fail=1
+import glob
+import io
+import os
+import sys
+import tarfile
+
+dist = sys.argv[1]
+expected = ["smsforward", "luci-app-smsforward", "luci-i18n-smsforward-zh-cn"]
+for pkg in expected:
+    matches = glob.glob(os.path.join(dist, f"{pkg}_*_all.ipk"))
+    assert len(matches) == 1, f"expected 1 ipk for {pkg}, got {matches}"
+    with tarfile.open(matches[0], "r:gz") as outer:
+        names = outer.getnames()
+        assert names == ["./debian-binary", "./control.tar.gz", "./data.tar.gz"], f"{pkg} bad outer members: {names}"
+        deb = outer.extractfile("./debian-binary").read()
+        assert deb == b"2.0\n", f"{pkg} bad debian-binary: {deb!r}"
+        ctrl_gz = outer.extractfile("./control.tar.gz").read()
+        data_gz = outer.extractfile("./data.tar.gz").read()
+    with tarfile.open(fileobj=io.BytesIO(ctrl_gz), mode="r:gz") as ctrl:
+        ctrl_text = ctrl.extractfile("./control").read().decode("utf-8")
+        assert "\nArchitecture: all\n" in ctrl_text, f"{pkg} missing Architecture: all"
+        if pkg == "luci-app-smsforward":
+            assert "./postinst-pkg" in ctrl.getnames(), "luci-app-smsforward missing ./postinst-pkg"
+    with tarfile.open(fileobj=io.BytesIO(data_gz), mode="r:gz") as data:
+        members = {m.name: m for m in data.getmembers()}
+        if pkg == "smsforward":
+            assert members["./usr/sbin/smsforwardd"].mode == 0o755, "bad smsforwardd mode"
+            assert members["./etc/init.d/smsforward"].mode == 0o755, "bad init mode"
+            assert members["./etc/config/smsforward"].mode == 0o600, "bad config mode"
+        elif pkg == "luci-i18n-smsforward-zh-cn":
+            lmo = data.extractfile("./usr/lib/lua/luci/i18n/smsforward.zh-cn.lmo").read()
+            assert len(lmo) > 0, "empty zh-cn lmo"
+print("ipk checks ok")
+PY
+	else
+		fail=1
+	fi
+fi
+
 [ "$fail" = 0 ] && echo "ALL SUITES PASSED" || echo "SOME SUITES FAILED"
 exit "$fail"

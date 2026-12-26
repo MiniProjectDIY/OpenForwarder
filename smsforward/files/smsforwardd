@@ -17,7 +17,7 @@ import * as pdu from 'smsforward.pdu';
 import * as at from 'smsforward.at';
 import * as pushover from 'smsforward.pushover';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const STORE_VERSION = 1;
 const SELF_PID = +(readlink('/proc/self') ?? 0);
 const DELETE_BATCH = 8;

@@ -26,6 +26,7 @@ sh scripts/check-version.sh     # versions in sync
 sh scripts/bump-version.sh X.Y.Z
 sh scripts/i18n-update.sh       # after changing any _('...') string
 sh scripts/make-bundle.sh       # offline install tarball in dist/
+sh scripts/make-ipk.sh          # architecture-independent .ipk files in dist/
 ```
 
 First run of `tests/run.sh` builds the pinned OpenWrt userspace (libubox, uci,

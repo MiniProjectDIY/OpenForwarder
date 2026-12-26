@@ -16,6 +16,7 @@
 - LuCI 收件箱：分页、筛选、单条/批量删除、清空、立即读取、重新推送，显示存储占用和推送状态
 - 设置页：端口下拉（识别 USB 型号、接口号、占用进程）、端口测试、读取间隔、Pushover Token / User Key / 设备 / 优先级 / 提示音 / 标题模板 / 代理、测试推送
 - Pushover 失败自动重试；首次启动时已有的短信默认只保存不推送；重复投递的同一条短信只显示、推送一次
+- 默认开启实时模式：保持 AT 口打开监听 `+CMTI` 新短信通知（多段长短信防抖合并，300 秒兜底轮询）；检测到端口被其他程序共享或响应失步时自动关闭端口并回退到定时轮询
 - 与 QModem、ModemManager 等同时使用 AT 口的程序共存：每条响应都核对归属，对不上就放弃本轮，绝不据此删除短信
 
 ## 组成
@@ -51,17 +52,26 @@ make package/luci-app-smsforward/compile V=s
 apk add --allow-untrusted smsforward-*.apk luci-app-smsforward-*.apk luci-i18n-smsforward-zh-cn-*.apk
 ```
 
-固定某个版本：`src-git openforwarder https://github.com/MiniProjectDIY/OpenForwarder.git;v1.1.0`。
+固定某个版本：`src-git openforwarder https://github.com/MiniProjectDIY/OpenForwarder.git;v1.2.0`。
 
 ### 用 Release 里的包
 
-[Releases](https://github.com/MiniProjectDIY/OpenForwarder/releases) 里有 CI 用官方 SDK 编译好的 `.apk`（按 `master` / `openwrt-25.12` 区分），以及不需要编译的离线安装包：
+[Releases](https://github.com/MiniProjectDIY/OpenForwarder/releases) 里的包均为 `PKGARCH:=all`（不限 CPU 架构），包含：
 
-```sh
-tar xzf smsforward-*.tar.gz
-sh smsforward-*/install.sh            # 自动用 apk 安装依赖，保留已有配置
-sh smsforward-*/install.sh uninstall  # 卸载，保留配置和已存短信
-```
+- **`.apk`**（CI 用官方 SDK 编译，按 `master` / `openwrt-25.12` 区分）：
+  ```sh
+  apk add --allow-untrusted smsforward-*.apk luci-app-smsforward-*.apk luci-i18n-smsforward-zh-cn-*.apk
+  ```
+- **`.ipk`**（`*_all.ipk`，适用于仍使用 `opkg` 且自带 `ucode-mod-io` 的固件）：
+  ```sh
+  opkg install smsforward_*_all.ipk luci-app-smsforward_*_all.ipk luci-i18n-smsforward-zh-cn_*_all.ipk
+  ```
+- **离线安装包 `smsforward-*.tar.gz`**（不需要编译或包管理器安装本包）：
+  ```sh
+  tar xzf smsforward-*.tar.gz
+  sh smsforward-*/install.sh            # 自动安装依赖，保留已有配置
+  sh smsforward-*/install.sh uninstall  # 卸载，保留配置和已存短信
+  ```
 
 ## 使用
 
